@@ -7,7 +7,7 @@ import type {
  * Tabellen und Suchschlüssel der Version 1.
  * NIE ändern, sobald die App benutzt wird. Für Änderungen eine neue Version
  * anhängen: this.version(2).stores({...}).upgrade(tx => ...). So bleiben
- * vorhandene Trainingsdaten erhalten. schema.test.ts wacht darüber.
+ * vorhandene Trainingsdaten erhalten. db.test.ts wacht darüber.
  */
 export const SCHEMA_V1 = {
   uebungen: 'id, name, art, *muskelgruppen',

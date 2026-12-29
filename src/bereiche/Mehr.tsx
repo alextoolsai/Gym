@@ -37,7 +37,12 @@ export function Mehr({ offlineBereit }: { offlineBereit: boolean }) {
   const feld = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => { if (auswahl) dialog.current?.showModal(); }, [auswahl]);
+  useEffect(() => {
+    if (!auswahl) return;
+    dialog.current?.showModal();
+    // Sonst markiert das iPhone den ersten Knopf, also ausgerechnet „Daten ersetzen“.
+    dialog.current?.focus();
+  }, [auswahl]);
   if (!werte) return null;
 
   async function sichere() {
@@ -136,7 +141,7 @@ export function Mehr({ offlineBereit }: { offlineBereit: boolean }) {
         </dl>
       </section>
 
-      <dialog ref={dialog} aria-labelledby="ersetzen" onClose={() => setzeAuswahl(undefined)}>
+      <dialog ref={dialog} tabIndex={-1} aria-labelledby="ersetzen" onClose={() => setzeAuswahl(undefined)}>
         {auswahl && neu && (
           <>
             <h2 id="ersetzen">Alle Daten ersetzen?</h2>
@@ -150,7 +155,7 @@ export function Mehr({ offlineBereit }: { offlineBereit: boolean }) {
               </tbody>
             </table>
             <button className="knopf" disabled={arbeitet} onClick={einspielen}>Daten ersetzen</button>
-            <button className="knopf zweit" disabled={arbeitet} autoFocus onClick={() => dialog.current?.close()}>Abbrechen</button>
+            <button className="knopf zweit" disabled={arbeitet} onClick={() => dialog.current?.close()}>Abbrechen</button>
           </>
         )}
       </dialog>

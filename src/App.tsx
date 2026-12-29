@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Symbol } from './bausteine/Symbol';
 import { Analyse } from './bereiche/Analyse';
@@ -15,6 +15,7 @@ export function App() {
   const [bereich, setzeBereich] = useState<Bereich>(ausAdresse);
   const [koerper, setzeKoerper] = useState<Koerperbereich>('beine');
   const [offlineBereit, setzeOfflineBereit] = useState(false);
+  const inhalt = useRef<HTMLElement>(null);
   const { needRefresh: [neueVersion], updateServiceWorker } = useRegisterSW();
 
   useEffect(() => {
@@ -29,12 +30,12 @@ export function App() {
   function gehe(b: Bereich) {
     history.replaceState(null, '', `#${b}`);
     setzeBereich(b);
-    scrollTo(0, 0);
+    inhalt.current?.scrollTo(0, 0);
   }
 
   return (
     <>
-      <main className="app">
+      <main className="app" ref={inhalt}>
         {neueVersion && (
           <aside className="karte hinweis"><p>Eine neue Version ist da.</p><button onClick={() => void updateServiceWorker(true)}>Aktualisieren</button></aside>
         )}
