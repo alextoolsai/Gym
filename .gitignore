@@ -6,5 +6,5 @@ dist
 # Bleibt privat auf dem Mac, das Projekt auf GitHub ist öffentlich
 KONZEPT.md
 CLAUDE.md
-design/
+/design/
 gym-sicherung-*.json

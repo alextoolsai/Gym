@@ -1,0 +1,62 @@
+/* Einzige Quelle für Farben, Abstände, Schrift und Übergänge. */
+:root {
+  color-scheme: light dark;
+
+  /* Morgenlicht (hell) */
+  --grund: #f3efec;
+  --schimmer: #ffd3a6;
+  --flaeche: #ffffff;
+  --glas: #ffffffd9;
+  --glasrand: #21160f24;
+  --text: #21160f;
+  --text-leise: #6a5b51;
+  --linie: #e4dad2;
+  --akzent: #b2540f;
+  --auf-akzent: #ffffff;
+  --akzent-weich: #f3e6da;
+  --besser: #0a7a43;
+  --schlechter: #c2322a;
+  --stabil: #686b73;
+  --schleier: #21160f4d;
+  --schatten: 0 10px 30px -12px #21160f59;
+
+  --a1: 4px; --a2: 8px; --a3: 12px; --a4: 16px; --a5: 24px; --a6: 32px; --a7: 48px;
+  --r-klein: 14px; --r-karte: 34px; --r-rund: 999px;
+  --tipp: 44px; --knopf: 60px; --leiste: 64px;
+
+  --schrift: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --s-klein: 0.8125rem; --s-text: 1rem; --s-karte: 1.5rem; --s-titel: 2.0625rem; --s-zahl: 2.75rem;
+  --s-leiste: 0.6875rem;
+  --duenn: 300; --normal: 400; --mittel: 500; --fest: 650;
+
+  --schnell: 160ms; --weich: 230ms; --kurve: cubic-bezier(0.2, 0.8, 0.3, 1);
+
+  --sicher-oben: env(safe-area-inset-top, 0px);
+  --sicher-unten: env(safe-area-inset-bottom, 0px);
+}
+
+/* Nacht (dunkel) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grund: #0e0b09;
+    --schimmer: #4a3020;
+    --flaeche: #1d1815;
+    --glas: #211b17d9;
+    --glasrand: #ffffff24;
+    --text: #f8f1ea;
+    --text-leise: #b3a79d;
+    --linie: #362d27;
+    --akzent: #eda56c;
+    --auf-akzent: #22120a;
+    --akzent-weich: #2e2722;
+    --besser: #5bd498;
+    --schlechter: #ff8578;
+    --stabil: #a5a7b0;
+    --schleier: #000000a6;
+    --schatten: 0 10px 30px -12px #000000cc;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --schnell: 0ms; --weich: 0ms; }
+}

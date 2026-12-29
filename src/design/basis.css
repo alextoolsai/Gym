@@ -1,0 +1,113 @@
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { background: var(--grund); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--grund); color: var(--text);
+  font: var(--normal) var(--s-text)/1.4 var(--schrift);
+  -webkit-font-smoothing: antialiased; overscroll-behavior-y: none;
+}
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+
+/* Nur dieser Bereich scrollt, nicht die ganze Seite. Sonst schiebt iOS den Inhalt
+   in der installierten App hinter Uhrzeit und Akku. */
+.app {
+  height: 100dvh; overflow-y: auto; overscroll-behavior-y: contain;
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--a3)); mask-image: linear-gradient(transparent, #000 var(--a3));
+  max-width: 520px; margin: 0 auto; position: relative; isolation: isolate;
+  padding: calc(var(--sicher-oben) + var(--a4)) var(--a3) calc(var(--sicher-unten) + var(--leiste) + var(--a7));
+}
+.app::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 620px; z-index: -1; pointer-events: none;
+  background: radial-gradient(110% 54% at 50% 44%, var(--schimmer), transparent 78%);
+}
+.bereich { animation: herein var(--weich) var(--kurve); }
+@keyframes herein { from { opacity: 0; } }
+
+.titel { font-size: var(--s-titel); font-weight: var(--duenn); letter-spacing: -0.03em; line-height: 1.12; margin: var(--a3) var(--a3) var(--a4); text-wrap: balance; }
+.leise { color: var(--text-leise); }
+.klein { font-size: var(--s-klein); }
+.karte { background: var(--glas); border-radius: var(--r-karte); padding: var(--a5); box-shadow: 0 0 0 0.5px var(--glasrand), var(--schatten); margin-bottom: var(--a3); }
+.karte h2 { font-size: var(--s-karte); font-weight: var(--mittel); letter-spacing: -0.025em; line-height: 1.2; margin-bottom: var(--a1); }
+
+.knopf {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--knopf); padding: 0 var(--a5);
+  border-radius: var(--r-rund); background: var(--akzent); color: var(--auf-akzent); font-weight: var(--fest); margin-top: var(--a4);
+  transition: transform var(--schnell) var(--kurve), opacity var(--schnell);
+}
+.knopf:active { transform: scale(0.97); }
+.knopf:disabled { opacity: 0.5; }
+.knopf.zweit { background: var(--akzent-weich); color: var(--text); margin-top: var(--a2); }
+.symbol { width: 1em; height: 1em; flex: none; }
+
+/* Untere Leiste */
+.leiste {
+  position: fixed; z-index: 10; left: max(var(--a4), calc(50% - 244px)); right: max(var(--a4), calc(50% - 244px));
+  bottom: max(calc(var(--sicher-unten) - var(--a2)), var(--a3)); height: var(--leiste); padding: 5px;
+  display: grid; grid-template-columns: repeat(5, 1fr); border-radius: var(--r-rund);
+  background: var(--glas); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: 0 0 0 0.5px var(--glasrand), var(--schatten);
+}
+.leiste button { border-radius: var(--r-rund); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--s-leiste); font-weight: var(--mittel); color: var(--text-leise); transition: background var(--schnell), color var(--schnell); }
+.leiste .symbol { width: 23px; height: 23px; }
+.leiste [aria-current] { background: var(--akzent-weich); color: var(--akzent); font-weight: var(--fest); }
+
+/* Auswahl nebeneinander */
+.wahl { display: flex; justify-content: center; gap: var(--a1); }
+.wahl button { min-height: var(--tipp); min-width: var(--tipp); padding: 0 var(--a4); border-radius: var(--r-rund); font-weight: var(--fest); color: var(--text-leise); transition: background var(--schnell); }
+.wahl [aria-pressed="true"] { background: var(--glas); color: var(--text); box-shadow: 0 0 0 0.5px var(--glasrand); }
+
+/* Startbild ohne Daten */
+.urteile { position: relative; height: 300px; margin: 0 calc(var(--a3) * -1); }
+.urteile svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.urteile ul { position: absolute; inset: 0 var(--a5) 0 0; display: grid; grid-template-rows: repeat(3, 1fr); }
+.urteile li { display: flex; justify-content: flex-end; align-items: center; }
+.urteile button { text-align: right; min-height: var(--tipp); width: 46%; line-height: 1.25; }
+.urteile b { display: block; font-size: 1.25rem; font-weight: var(--mittel); letter-spacing: -0.02em; }
+
+.woche { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: var(--a4); text-align: center; }
+.woche li { display: grid; justify-items: center; gap: var(--a1); font-size: var(--s-klein); color: var(--text-leise); }
+.woche span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: var(--s-text); color: var(--text); font-variant-numeric: tabular-nums; }
+.woche [aria-current] span { background: var(--akzent); color: var(--auf-akzent); font-weight: var(--fest); }
+
+.bild { display: block; width: 100%; height: 190px; color: var(--akzent); }
+.mitte { text-align: center; }
+
+/* Einstellungen */
+.zeile { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); min-height: 60px; border-top: 1px solid var(--linie); }
+.zeile:first-of-type { border-top: 0; }
+.zeile dd { color: var(--text-leise); text-align: right; }
+.stufen { display: flex; flex: none; align-items: center; gap: var(--a2); font-variant-numeric: tabular-nums; }
+.stufen button { flex: none; width: var(--tipp); height: var(--tipp); border-radius: 50%; background: var(--akzent-weich); display: grid; place-items: center; font-size: 1.25rem; }
+.stufen button:disabled { opacity: 0.4; }
+.stufen output { min-width: 4.2em; text-align: center; font-weight: var(--fest); }
+.schalter { width: 52px; height: var(--tipp); display: grid; align-items: center; flex: none; }
+.schalter i { height: 31px; border-radius: var(--r-rund); background: color-mix(in srgb, var(--text-leise) 55%, transparent); position: relative; transition: background var(--schnell); }
+.schalter i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 25px; height: 25px; border-radius: 50%; background: #fff; transition: transform var(--weich) var(--kurve); }
+.schalter[aria-checked="true"] i { background: var(--akzent); }
+.schalter[aria-checked="true"] i::after { transform: translateX(21px); }
+
+.meldung { margin-top: var(--a4); padding: var(--a3) var(--a4); border-radius: var(--r-klein); background: var(--akzent-weich); display: flex; gap: var(--a2); }
+.meldung .symbol { margin-top: 0.2em; }
+.meldung.gut .symbol { color: var(--besser); }
+.meldung.fehler .symbol { color: var(--schlechter); }
+.hinweis { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); padding: var(--a2) var(--a3) var(--a2) var(--a5); }
+.hinweis button { min-height: var(--tipp); padding: 0 var(--a4); border-radius: var(--r-rund); background: var(--akzent); color: var(--auf-akzent); font-weight: var(--fest); flex: none; }
+
+dialog {
+  border: 0; color: inherit; background: var(--flaeche); border-radius: var(--r-karte); padding: var(--a5);
+  width: min(calc(100vw - 24px), 440px); margin: auto auto calc(var(--sicher-unten) + var(--a3)); box-shadow: var(--schatten);
+}
+dialog:focus { outline: 0; }
+dialog[open] { animation: hoch var(--weich) var(--kurve); }
+@keyframes hoch { from { transform: translateY(40px); opacity: 0; } }
+dialog::backdrop { background: var(--schleier); }
+dialog h2 { font-size: var(--s-karte); font-weight: var(--mittel); letter-spacing: -0.025em; margin-bottom: var(--a2); }
+dialog table { width: 100%; margin-top: var(--a4); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+dialog th { font-weight: var(--normal); color: var(--text-leise); text-align: right; padding: var(--a2) 0; }
+dialog th:first-child { text-align: left; }
+dialog td { text-align: right; font-weight: var(--fest); border-top: 1px solid var(--linie); }
+dialog tbody th { border-top: 1px solid var(--linie); }
+.versteckt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
