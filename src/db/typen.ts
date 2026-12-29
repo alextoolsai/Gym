@@ -120,6 +120,8 @@ export interface Messwert {
 }
 
 export interface EinstellungsWerte {
+  /** Einmalige Umstellung zum Jahreswechsel 2026/27 ist erledigt. */
+  jahreswechselEingerichtet: boolean;
   stangeKg: number;
   kurzhantelSchrittKg: number;
   scheibe25: boolean;

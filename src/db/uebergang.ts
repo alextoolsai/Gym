@@ -1,0 +1,47 @@
+import { BEINE_SCHWER, KRAFT, erzeugePlan } from '../daten/plan';
+import { plusTage, tagVon, tageZwischen } from '../regeln/datum';
+import type { GymDatenbank } from './db';
+import { aktiverPlan } from './training';
+import type { Planeinheit, UebungsVorgabe } from './typen';
+
+/**
+ * Einmaliger Wunsch zum Jahreswechsel: Mittwoch Beine, Donnerstag Rücken und
+ * Bizeps, der feste Plan beginnt erst am 02.01.2027. Ab 2027 ohne Wirkung.
+ */
+const MONTAG = '2026-12-28';
+const PLAN_AB = '2027-01-02';
+const RUECKEN_BIZEPS: UebungsVorgabe[] = [
+  { uebungId: 'latzug', saetze: 3, von: 8, bis: 12 },
+  { uebungId: 'rudern-brustgestuetzt', saetze: 3, von: 8, bis: 12 },
+  { uebungId: 'face-pulls', saetze: 3, von: 12, bis: 15 },
+  { uebungId: 'bizeps-kabel', saetze: 3, von: 10, bis: 15 },
+  { uebungId: 'rueckenstrecker', saetze: 2, von: 12, bis: 15 },
+];
+
+export async function richteJahreswechselEin(db: GymDatenbank, jetzt: Date): Promise<void> {
+  if (tagVon(jetzt) > '2026-12-31') return;
+  await db.transaction('rw', [db.plaene, db.planeinheiten, db.workouts, db.laeufe, db.einstellungen], async () => {
+    if (await db.einstellungen.get('jahreswechselEingerichtet')) return;
+    const alt = await aktiverPlan(db);
+    const id = alt?.id ?? crypto.randomUUID();
+    const { plan, einheiten } = erzeugePlan(id, MONTAG, PLAN_AB);
+    // Lief der Plan schon ab dieser Woche, bleiben spätere Wochen samt verschobener Tage, wie sie sind.
+    const betroffen = (e: Planeinheit) => alt?.startdatum !== MONTAG || e.woche === 1;
+
+    // Alles, wozu es schon ein Workout oder einen Lauf gibt, bleibt unangetastet.
+    const benutzt = new Set([...(await db.workouts.toArray()), ...(await db.laeufe.toArray())].map((x) => x.planeinheitId));
+    const vorhanden = await db.planeinheiten.where('planId').equals(id).toArray();
+    await db.planeinheiten.bulkDelete(vorhanden.filter((e) => betroffen(e) && !benutzt.has(e.id)).map((e) => e.id));
+
+    const extra = (datum: string, titel: string, uebungen: UebungsVorgabe[]): Planeinheit => ({
+      id: `${id}-extra-${datum}`, planId: id, woche: 1, tag: tageZwischen(MONTAG, datum), datum, typ: 'kraft', titel, uebungen, optional: false, leichter: false,
+    });
+    await db.plaene.put(alt ? { ...alt, startdatum: MONTAG } : plan);
+    await db.planeinheiten.bulkAdd([
+      extra(plusTage(MONTAG, 2), BEINE_SCHWER, KRAFT.find((k) => k.titel === BEINE_SCHWER)!.uebungen),
+      extra(plusTage(MONTAG, 3), 'Rücken und Bizeps', RUECKEN_BIZEPS),
+      ...einheiten.filter((e) => betroffen(e) && !benutzt.has(e.id)),
+    ]);
+    await db.einstellungen.put({ id: 'jahreswechselEingerichtet', wert: true });
+  });
+}

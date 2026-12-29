@@ -4,6 +4,7 @@ import { Symbol } from './bausteine/Symbol';
 import { useHeute } from './bausteine/daten';
 import { db } from './db/db';
 import { legeUebungenAn, starteWorkout } from './db/training';
+import { richteJahreswechselEin } from './db/uebergang';
 import { Analyse } from './bereiche/Analyse';
 import { Einheit } from './bereiche/Einheit';
 import { Heute } from './bereiche/Heute';
@@ -32,7 +33,7 @@ export function App() {
   const { needRefresh: [neueVersion], updateServiceWorker } = useRegisterSW();
 
   useEffect(() => {
-    void legeUebungenAn(db).catch(() => {});
+    void legeUebungenAn(db).then(() => richteJahreswechselEin(db, new Date())).catch(() => {});
     const vorladen = setTimeout(() => void ladeWorkout().catch(() => {}), 1500);
     const wechsel = () => setzeBereich(ausAdresse());
     addEventListener('hashchange', wechsel);
