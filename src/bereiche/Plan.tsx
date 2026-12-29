@@ -11,11 +11,12 @@ import { dauer, zahl } from '../regeln/text';
 import { GRUENDE } from '../regeln/treue';
 import { laufText } from '../regeln/training';
 import { PlanStart } from './PlanStart';
+import { Trainingsplan } from './Trainingsplan';
 import type { Aktionen } from './typen';
 
 export function Plan({ heute, zeigeEinheit, trageLaufEin, trageAusfallEin, bearbeite, ...aktionen }: Aktionen & { heute: string }) {
   const stand = usePlan(), uebungen = useUebungen();
-  const [versatz, setzeVersatz] = useState(0);
+  const [versatz, setzeVersatz] = useState(0), [ansicht, setzeAnsicht] = useState<'woche' | 'plan'>('woche');
   const montag = plusTage(montagVon(heute), versatz * 7);
   const laeufe = useLiveQuery(() => db.laeufe.where('datum').between(montag, plusTage(montag, 6), true, true).toArray(), [montag]);
   if (!stand || !uebungen || !laeufe) return null;
@@ -27,8 +28,17 @@ export function Plan({ heute, zeigeEinheit, trageLaufEin, trageAusfallEin, bearb
     return { name, datum, einheiten: einheiten.filter((e) => e.datum === datum), frei: laeufe.filter((l) => l.datum === datum && !l.planeinheitId) };
   });
   const leer = !tage.some((t) => t.einheiten.length || t.frei.length);
+  // Bearbeitet wird der Plan der gezeigten Woche, bei alten Wochen der jetzige.
+  const zuAendern = [plan, planAm(stand.plaene, heute)].find((p) => p && planEnde(p) >= heute);
+  const umschalter = zuAendern && (
+    <div className="wahl zweiteilig" role="group" aria-label="Ansicht">
+      <button aria-pressed={ansicht === 'woche'} onClick={() => setzeAnsicht('woche')}>Woche</button><button aria-pressed={ansicht === 'plan'} onClick={() => setzeAnsicht('plan')}>Plan ändern</button>
+    </div>
+  );
+  if (ansicht === 'plan' && zuAendern) return <>{umschalter}<h1 className="titel mitte">Dein Trainingsplan</h1><Trainingsplan key={zuAendern.id} plan={zuAendern} heute={heute} erstelle={() => aktionen.erstellePlan()} /></>;
   return (
     <>
+      {umschalter}
       <div className="wochenkopf">
         <button className="rund" aria-label="Vorige Woche" onClick={() => setzeVersatz(versatz - 1)}><Symbol name="zurueck" /></button>
         <div><h1>{imPlan ? `Woche ${woche} von ${plan.laufzeitWochen}` : 'Plan'}</h1>

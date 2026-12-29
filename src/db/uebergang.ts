@@ -1,4 +1,4 @@
-import { BEINE_SCHWER, KRAFT, LAUFTAG, erzeugePlan } from '../daten/plan';
+import { AUSGANGSLAUF, BEINE_SCHWER, KRAFT, LAUFTAG, erzeugePlan } from '../daten/plan';
 import { plusTage, tagVon, tageZwischen } from '../regeln/datum';
 import type { GymDatenbank } from './db';
 import { aktiverPlan } from './training';
@@ -23,6 +23,8 @@ export async function richteJahreswechselEin(db: GymDatenbank, jetzt: Date): Pro
   await db.transaction('rw', [db.plaene, db.planeinheiten, db.workouts, db.laeufe, db.einstellungen], async () => {
     if (await db.einstellungen.get('jahreswechselEingerichtet')) return;
     const alt = await aktiverPlan(db);
+    // Ein neues Gerät ohne Trainingsdaten startet leer und legt seinen Plan selbst an.
+    if (!alt && !(await db.workouts.count())) { await db.einstellungen.put({ id: 'jahreswechselEingerichtet', wert: true }); return; }
     const id = alt?.id ?? crypto.randomUUID();
     const { plan, einheiten } = erzeugePlan(id, MONTAG, PLAN_AB);
     // Lief der Plan schon ab dieser Woche, bleiben spätere Wochen samt verschobener Tage, wie sie sind.
@@ -83,5 +85,17 @@ export async function richteEinenLaufEin(db: GymDatenbank): Promise<void> {
       await db.plaene.update(plan.id, { lauftage: [LAUFTAG] });
     }
     await db.einstellungen.put({ id: 'einLaufEingerichtet', wert: true });
+  });
+}
+
+/** Bis Version 0.7 standen Halbmarathon und Knie fest in der App. Jetzt gehören sie zum Profil dieses Geräts. */
+export async function richteProfilEin(db: GymDatenbank): Promise<void> {
+  await db.transaction('rw', [db.plaene, db.workouts, db.einstellungen], async () => {
+    if (await db.einstellungen.get('profilEingerichtet')) return;
+    if ((await db.plaene.count()) || (await db.workouts.count())) {
+      if (!(await db.einstellungen.get('ausgangslauf'))) await db.einstellungen.put({ id: 'ausgangslauf', wert: AUSGANGSLAUF });
+      if (!(await db.einstellungen.get('beschwerden'))) await db.einstellungen.put({ id: 'beschwerden', wert: ['knie'] });
+    }
+    await db.einstellungen.put({ id: 'profilEingerichtet', wert: true });
   });
 }

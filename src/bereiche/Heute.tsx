@@ -6,7 +6,7 @@ import type { Urteil } from '../regeln/analyse';
 import { laufUrteil } from '../regeln/ausdauer';
 import { SCHWELLEN } from '../regeln/schwellen';
 import { treue } from '../regeln/treue';
-import { useEinstellungen, usePlan, useUebungen } from '../bausteine/daten';
+import { useEinstellungen, usePlan, useProfil, useUebungen } from '../bausteine/daten';
 import { db, ersterEintrag, leseEinstellung } from '../db/db';
 import { laufendesWorkout } from '../db/training';
 import { tagName } from '../regeln/datum';
@@ -17,7 +17,9 @@ import { Unterwegs } from '../bausteine/Unterwegs';
 import { fuerUnterwegs } from '../regeln/uebungen';
 import { PlanStart } from './PlanStart';
 import { Planstand } from './Ziele';
-import { begruendung, urteilstitel } from './Analyse';
+import { wunschVon } from '../regeln/planer';
+import { RueckblickHinweis } from './Rueckblick';
+import { hauptaussage } from './Zielstand';
 import type { Aktionen, Analysebereich } from './typen';
 
 function Einheit({ heute, daten, starte, setzeFort, zeigeEinheit, erstellePlan }: Aktionen & { heute: string; daten: AnalyseDaten }) {
@@ -66,9 +68,10 @@ export function Heute({ zeigeAnalyse, ...aktionen }: Aktionen & { heute: string;
     ersterEintrag: await ersterEintrag(db),
     letzteSicherung: await leseEinstellung(db, 'letzteSicherung'),
   }));
-  const daten = useAnalyse(heute), stand = usePlan();
+  const daten = useAnalyse(heute), stand = usePlan(), profil = useProfil(heute);
   const jetzt = new Date();
-  if (!daten || !stand) return null;
+  if (!daten || !stand || !profil) return null;
+  const aussage = hauptaussage(daten, stand.plan && wunschVon(stand.plan, profil), heute);
   const lauf = laufUrteil(daten.laeufe, heute), t = treue({ ...stand, heute }), anzahl = daten.laeufe.length;
   const zeilen: { k: Analysebereich; name: string; text: ReactNode; urteil?: Urteil }[] = [
     { k: 'ganz', name: 'Kraft', ...(daten.ganz.trend ? { urteil: daten.ganz.trend.urteil, text: <Marke urteil={daten.ganz.trend.urteil} text={prozentText(daten.ganz.trend.prozent)} /> } : { text: daten.ganz.einheiten ? `${daten.ganz.einheiten} von ${SCHWELLEN.einheitenJeVergleich * 2} Einheiten` : 'noch keine Daten' }) },
@@ -77,14 +80,15 @@ export function Heute({ zeigeAnalyse, ...aktionen }: Aktionen & { heute: string;
   ];
   return (
     <>
-      <h1 className="titel">{urteilstitel(daten.ganz)}</h1>
-      <p className="einzug leise">{begruendung(daten.ganz, true)}</p>
+      <h1 className="titel">{aussage.titel}</h1>
+      <p className="einzug leise">{aussage.text}</p>
       {lage && sicherungFaellig({ ...lage, jetzt }) && (
         <aside className="karte hinweis">
           <p>{lage.letzteSicherung ? `Letzte Sicherung vor ${tageSeit(lage.letzteSicherung, jetzt)} Tagen.` : 'Deine Daten sind noch nicht gesichert.'}</p>
           <button onClick={() => aktionen.gehe('mehr')}>Sichern</button>
         </aside>
       )}
+      <RueckblickHinweis daten={daten} heute={heute} />
       <section className="urteile" aria-label="Fortschritt">
         <svg viewBox="0 0 390 300" preserveAspectRatio="none" aria-hidden="true">
           <defs>

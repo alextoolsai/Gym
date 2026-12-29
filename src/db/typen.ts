@@ -22,7 +22,11 @@ export interface Uebung {
   pauseSek: number;
 }
 
-export interface UebungsVorgabe { uebungId: string; saetze: number; von: number; bis: number }
+export interface UebungsVorgabe {
+  uebungId: string; saetze: number; von: number; bis: number;
+  /** Pause nach jedem Satz. Fehlt sie, gilt die der Übung. */
+  pauseSek?: number;
+}
 
 export type LaufTyp = 'locker' | 'lang' | 'tempo' | 'intervalle' | 'test';
 export interface LaufVorgabe {
@@ -47,8 +51,36 @@ export interface Ziel {
   uebungId?: string;
 }
 
-/** Angaben, aus denen der Planer einen Plan baut. */
+export type Hauptziel = 'muskelaufbau' | 'kraft' | 'definition' | 'fitness' | 'ausdauer' | 'haltung';
+export type Schwerpunkt = 'beine' | 'gesaess' | 'ruecken' | 'brust' | 'schultern' | 'arme' | 'bauch';
+export type Trainingsort = 'studio' | 'zuhause' | 'ohne';
+export type Beschwerde = 'knie' | 'ruecken' | 'schulter';
+/** Anteile in Prozent, zusammen 100. */
+export interface Mischung { maschine: number; frei: number; koerper: number }
+/** Messbares Ziel des Plans: Kraftzuwachs in Prozent, Körpergewicht in kg oder Strecke in km. */
+export interface Zielvorgabe { art: 'kraft' | 'gewicht' | 'strecke'; start: number; wert: number }
+
+/** Antworten, aus denen der Planer einen Plan baut. */
 export interface Planwunsch {
+  haupt: Hauptziel;
+  schwerpunkte: Schwerpunkt[];
+  beweglich: boolean;
+  ort: Trainingsort;
+  mischung: Mischung;
+  wochen: number;
+  krafttage: number[];
+  ausdauertage: number[];
+  ausdauerart: 'laufen' | 'geraet';
+  /** So weit geht es zu Beginn am Stück. */
+  startKm: number;
+  minuten: number;
+  ziel?: Zielvorgabe;
+  /** Übungen selbst zusammengestellt. */
+  selbst?: boolean;
+}
+
+/** Form bis Version 0.7. Wird nur noch gelesen. */
+export interface AlterWunsch {
   haupt: 'ruecken-beine' | 'ruecken' | 'beine' | 'oberkoerper' | 'muskelaufbau';
   neben: ('laufleistung' | 'beweglichkeit' | 'schultern' | 'ausdauer' | 'muskelaufbau')[];
   wochen: number;
@@ -66,7 +98,7 @@ export interface Plan {
   lauftage: number[];
   leichtereWochen: number[];
   /** Fehlt beim festen Startplan. */
-  wunsch?: Planwunsch;
+  wunsch?: Planwunsch | AlterWunsch;
 }
 
 export type AusfallGrund = 'krank' | 'verletzt' | 'beruflich' | 'zeit' | 'lust' | 'sonstiges';
@@ -147,8 +179,13 @@ export interface EinstellungsWerte {
   einLaufEingerichtet: boolean;
   groesseCm: number;
   geburtsjahr: number;
-  /** Nur für die Vergleichstabellen von Bauchumfang und VO₂max. */
+  /** Für Startgewichte, Vergleichstabellen und Vorschläge. */
   geschlecht: 'm' | 'w';
+  erfahrung: Uebung['niveau'];
+  beschwerden: Beschwerde[];
+  /** Älteres Laufergebnis als Vergleich, bis es einen Testlauf gibt. */
+  ausgangslauf: { km: number; sek: number };
+  profilEingerichtet: boolean;
   /** Workouts starten mit Übungen ohne Geräte. */
   unterwegs: boolean;
   stangeKg: number;

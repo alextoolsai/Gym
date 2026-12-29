@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Blatt } from '../bausteine/Blatt';
-import { useEinstellungen, useUebungen } from '../bausteine/daten';
+import { useEinstellungen, useHeute, useProfil, useUebungen } from '../bausteine/daten';
 import { Symbol } from '../bausteine/Symbol';
 import { Tasten } from '../bausteine/Tasten';
 import { Zusammenfassung } from '../bausteine/Zusammenfassung';
@@ -16,6 +16,7 @@ import { empfehle, vorausgefuellt } from '../regeln/steigerung';
 import { sitzungenVon } from '../db/planer';
 import { bereichText, fuelleVor, satzText, vorgabeText } from '../regeln/training';
 import { istKraft } from '../regeln/uebungen';
+import { startgewicht, type Profil } from '../regeln/profil';
 import { standardVorgabe, zeitSchritt } from '../regeln/planung';
 import { tauscheImWorkout } from '../db/planung';
 import { Anleitung } from './Uebungen';
@@ -73,16 +74,16 @@ function Stoppuhr({ sek, setze }: { sek: number; setze: (n: number) => void }) {
 
 /* ---------- Eine Übung ---------- */
 interface UebungProps {
-  workout: WorkoutDaten; vorgabe: UebungsVorgabe; u: Uebung; geraet: Geraet; heute: Satz[]; letztes: Satz[];
+  workout: WorkoutDaten; vorgabe: UebungsVorgabe; u: Uebung; geraet: Geraet; profil: Profil; heute: Satz[]; letztes: Satz[];
   naechsteName: string | undefined; weiter: () => void; bearbeitet: Satz | undefined; fertigBearbeitet: () => void;
 }
-function UebungErfassen({ workout, vorgabe, u, geraet, heute, letztes, naechsteName, weiter, bearbeitet, fertigBearbeitet }: UebungProps) {
+function UebungErfassen({ workout, vorgabe, u, geraet, profil, heute, letztes, naechsteName, weiter, bearbeitet, fertigBearbeitet }: UebungProps) {
   const mitGewicht = u.messart === 'gewicht', art = u.geraetetyp, aufZeit = u.messart === 'sekunden';
-  const vorrat = scheibenVorrat(geraet.scheibe25);
+  const vorrat = scheibenVorrat(geraet.scheibe25), geschaetzt = letztes.length ? undefined : startgewicht(u, profil, vorgabe.bis, geraet);
   const liste = art === 'kurzhantel' ? gewichtsliste(art, geraet.kurzhantelSchrittKg) : art === 'block' ? gewichtsliste(art, u.abstufungKg ?? 5) : undefined;
   const start = bearbeitet
     ? { ...(bearbeitet.gewichtKg !== undefined ? { gewichtKg: bearbeitet.gewichtKg } : {}), menge: bearbeitet.sekunden ?? bearbeitet.wiederholungen ?? vorgabe.von }
-    : fuelleVor({ vorgabe, heute, letztes, startKg: mitGewicht ? (START_KG[art] ?? geraet.stangeKg) : undefined });
+    : fuelleVor({ vorgabe, heute, letztes, startKg: mitGewicht ? (geschaetzt ?? START_KG[art] ?? geraet.stangeKg) : undefined });
 
   const [gewicht, setzeGewichtRoh] = useState(start.gewichtKg ?? 0);
   const [scheiben, setzeScheiben] = useState(() => zerlege(start.gewichtKg ?? 0, geraet.stangeKg, vorrat));
@@ -110,7 +111,7 @@ function UebungErfassen({ workout, vorgabe, u, geraet, heute, letztes, naechsteN
     try {
       setzeFehler(false);
       if (bearbeitet) { await aendereSatz(db, bearbeitet.id, werte); fertigBearbeitet(); }
-      else await speichereSatz(db, workout.id, u.id, werte, u.pauseSek, new Date());
+      else await speichereSatz(db, workout.id, u.id, werte, vorgabe.pauseSek ?? u.pauseSek, new Date());
     } catch { setzeFehler(true); }
     // Ein versehentlicher Doppeltipp darf keinen zweiten Satz speichern.
     setTimeout(() => { gesperrt.current = false; }, 500);
@@ -131,7 +132,7 @@ function UebungErfassen({ workout, vorgabe, u, geraet, heute, letztes, naechsteN
     setzeNochEiner(false);
   }, [heute.length]);
 
-  const hinweis = Math.abs(gezeigt - gewicht) > 0.001 ? `Gespeichert wird ${zahl(gewicht)} kg. Das Bild zeigt ${zahl(gezeigt)} kg.`
+  const hinweis = geschaetzt !== undefined && !heute.length && gewicht === geschaetzt ? `Einstieg aus deinem Profil. Schaffst du mehr als ${vorgabe.bis}, leg zu.` : Math.abs(gezeigt - gewicht) > 0.001 ? `Gespeichert wird ${zahl(gewicht)} kg. Das Bild zeigt ${zahl(gezeigt)} kg.`
     : art === 'langhantel' ? (scheiben.length ? `Stange ${zahl(geraet.stangeKg)} + je Seite ${scheiben.map((s) => zahl(s)).join(' + ')}` : `Nur die Stange, ${zahl(geraet.stangeKg)} kg`)
       : art === 'kurzhantel' ? (u.equipment[0] === 'Kettlebell' ? 'Gewicht der Kettlebell' : 'Gewicht pro Hantel') : u.hilfsgewicht ? 'So viel hilft dir die Maschine' : 'Block ziehen oder antippen';
   const text = zahl(gewicht);
@@ -226,7 +227,7 @@ function Dehnen({ uebungen }: { uebungen: ReadonlyMap<string, Uebung> }) {
 export default function Workout({ id, schliesse }: { id: string; schliesse: () => void }) {
   const w = useLiveQuery(async () => (await db.workouts.get(id)) ?? null, [id]);
   const saetze = useLiveQuery(() => saetzeVon(db, id), [id]);
-  const uebungen = useUebungen(), geraet = useEinstellungen();
+  const uebungen = useUebungen(), geraet = useEinstellungen(), profil = useProfil(useHeute());
   const vorgabe = w?.uebungen[w.position], uebungId = vorgabe?.uebungId;
   const letztes = useLiveQuery(async () => (uebungId ? { uebungId, daten: (await sitzungenVon(db, uebungId)).filter((x) => x.workoutId !== id) } : undefined), [uebungId, id]);
   const [blatt, setzeBlatt] = useState<'info' | 'ende' | 'tausch'>();
@@ -238,11 +239,11 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
   useEffect(() => {
     const l = leiste.current, b = l?.querySelector<HTMLElement>('[aria-current]');
     if (l && b) l.scrollTo({ left: b.offsetLeft - l.offsetLeft - (l.clientWidth - b.offsetWidth) / 2 });
-  }, [position, !!uebungen, !!saetze, !!geraet]);
+  }, [position, !!uebungen, !!saetze, !!geraet, !!profil]);
 
   const weg = w === null;
   useEffect(() => { if (weg) schliesse(); }, [weg]);
-  if (!w || !saetze || !uebungen || !geraet) return <div className="workout" />;
+  if (!w || !saetze || !uebungen || !geraet || !profil) return <div className="workout" />;
 
   if (w.status === 'abgeschlossen') {
     const minuten = Math.max(1, Math.round((Date.parse(w.beendetAm ?? w.begonnenAm) - Date.parse(w.begonnenAm)) / 60_000));
@@ -287,7 +288,7 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
             <p className="leise">{bearbeitet ? `Satz ${bearbeitet.nummer} ändern` : voll ? (heute.length === 1 ? 'Satz gespeichert' : `Alle ${heute.length} Sätze gespeichert`)
               : <>Satz {heute.length + 1} von {vorgabe.saetze}, {rat ? rat.kurz(heute.length) : vergleich ? `letztes Mal ${satzText(vergleich, u)}` : `Ziel ${ziel}`}</>}</p>
           </button>
-          <UebungErfassen key={`${u.id}/${bearbeitet?.id ?? ''}`} workout={w} vorgabe={vorgabe} u={u} geraet={geraet} heute={heute} letztes={rat ? vorausgefuellt(rat, damals) : damals}
+          <UebungErfassen key={`${u.id}/${bearbeitet?.id ?? ''}`} workout={w} vorgabe={vorgabe} u={u} geraet={geraet} profil={profil} heute={heute} letztes={rat ? vorausgefuellt(rat, damals) : damals}
             naechsteName={danach && uebungen.get(danach.uebungId)?.name} weiter={() => { if (danach) geheZu(w.position + 1); else if (offen.length) setzeBlatt('ende'); else beende(); }}
             bearbeitet={bearbeitet} fertigBearbeitet={() => setzeBearbeitet(undefined)} />
         </>

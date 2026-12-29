@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Blatt } from '../bausteine/Blatt';
 import { usePlan, useUebungen } from '../bausteine/daten';
+import { Schritte } from '../bausteine/Schritte';
 import { Symbol } from '../bausteine/Symbol';
 import { db } from '../db/db';
 import { aendereEinheit, legeEinheitAn, streicheAbJetzt } from '../db/planung';
@@ -11,15 +12,6 @@ import { planAm } from '../regeln/prognose';
 import { zahl, zeitText } from '../regeln/text';
 import { geschaetzteMinuten, vorgabeText } from '../regeln/training';
 import { Uebungswahl } from './Uebungswahl';
-
-function Schritte({ name, text, aendere }: { name: string; text: string; aendere: (r: 1 | -1) => void }) {
-  return (
-    <div className="zeile"><span>{name}</span><div className="stufen">
-      <button aria-label={`${name}: weniger`} onClick={() => aendere(-1)}><Symbol name="minus" /></button><output>{text}</output>
-      <button aria-label={`${name}: mehr`} onClick={() => aendere(1)}><Symbol name="plus" /></button>
-    </div></div>
-  );
-}
 
 function Zeile({ v, u, offen, erste, letzte, klappe, setze, schiebe, tausche, entferne }: {
   v: UebungsVorgabe; u: Uebung | undefined; offen: boolean; erste: boolean; letzte: boolean;

@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { UEBUNGEN } from '../daten/katalog';
-import { KRAFT, LAUFPLAN } from '../daten/plan';
-import type { Lauf, Planwunsch, Satz, Uebung } from '../db/typen';
+import type { Satz, Uebung } from '../db/typen';
 import type { Sitzung } from './analyse';
 import { plusTage } from './datum';
-import { bauePlan, HAUPTZIELE, laufKm, NEBENZIELE, STANDARDWUNSCH, startKm, wochenVorlage } from './planer';
 import { messpunkte, planstand, prognoseText, spanneText, trendlinie, zielprognose, type Messpunkt } from './prognose';
 import { empfehle, rat, vorausgefuellt } from './steigerung';
-import { geschaetzteMinuten } from './training';
 
 const alle = new Map(UEBUNGEN.map((u) => [u.id, u]));
 const HEUTE = '2027-03-01', geraet = { stangeKg: 20, kurzhantelSchrittKg: 2 };
@@ -111,46 +108,4 @@ describe('Prognose', () => {
     expect(planstand(plan, new Map([['bankdruecken', l.slice(0, 2)]]), alle, () => undefined)).toEqual([]);
   });
   it('erkennt eine Linie ohne Streuung', () => expect(trendlinie(reihe(8, 80, 1), HEUTE)).toMatchObject({ art: 'aufwaerts', wert: 87 }));
-});
-
-describe('Planer', () => {
-  const baue = (w: Partial<Planwunsch>, laeufe: Lauf[] = []) => { const wunsch = { ...STANDARDWUNSCH, ...w }; return bauePlan({ id: 'p', montag: '2027-03-29', wunsch, woche: wochenVorlage(wunsch, alle), laeufe, heute: HEUTE }); };
-  it('erzeugt einen vollständigen 12-Wochen-Plan, der dem bisherigen entspricht', () => {
-    const { plan, einheiten } = baue({});
-    expect(einheiten).toHaveLength(48);
-    expect(plan.leichtereWochen).toEqual([4, 8, 12]);
-    expect(einheiten.slice(0, 4).map((e) => [e.datum, e.titel])).toEqual([['2027-03-29', 'Rücken und Haltung'], ['2027-03-30', 'Beine schwer'], ['2027-04-02', 'Ganzkörper'], ['2027-04-04', 'Lockerer Lauf']]);
-    expect(einheiten[0]!.uebungen.slice(0, 5)).toEqual(KRAFT[0]!.uebungen);
-    expect(einheiten.filter((e) => e.lauf).map((e) => e.lauf)).toEqual(LAUFPLAN);
-    expect(einheiten.at(-1)!.datum).toBe('2027-06-20');
-    expect(new Set(einheiten.map((e) => e.id)).size).toBe(48);
-  });
-  it('hält für alle Ziele, Tage und Zeiten die Regeln ein', () => {
-    const tage = [[0, 3], [0, 2, 4], [0, 1, 3, 4], [0, 1, 2, 3, 4]], neben = Object.keys(NEBENZIELE) as Planwunsch['neben'];
-    for (const haupt of Object.keys(HAUPTZIELE) as Planwunsch['haupt'][]) for (const krafttage of tage) for (const minuten of [30, 45, 60, 75]) for (const n of [[], ...neben.map((x) => [x]), ['beweglichkeit', 'ausdauer']] as Planwunsch['neben'][]) {
-      const w = { ...STANDARDWUNSCH, haupt, krafttage, minuten, neben: n }, woche = wochenVorlage(w, alle), name = `${haupt} ${krafttage} ${minuten} ${n}`;
-      expect(woche.map((e) => e.tag), name).toEqual(krafttage);
-      expect(new Set(woche.map((e) => e.titel)).size, name).toBe(woche.length);
-      for (const e of woche) {
-        expect(e.uebungen.every((x) => alle.has(x.uebungId)), name).toBe(true);
-        expect(new Set(e.uebungen.map((x) => x.uebungId)).size, name).toBe(e.uebungen.length);
-        expect(e.uebungen.length, name).toBeGreaterThanOrEqual(3);
-        expect(geschaetzteMinuten(e.uebungen, alle), `${name} ${e.titel}`).toBeLessThanOrEqual(minuten);
-      }
-    }
-  });
-  it('legt schwere Beine nicht vor den Lauf', () => {
-    const w = wochenVorlage({ ...STANDARDWUNSCH, krafttage: [1, 3, 5] }, alle);
-    expect(w.find((e) => e.tag === 5)!.titel).not.toBe('Beine schwer');
-    expect(wochenVorlage({ ...STANDARDWUNSCH, haupt: 'beine', krafttage: [0, 2, 5], lauftage: [6] }, alle).find((e) => e.tag === 5)!.titel).toBe('Rücken und Haltung');
-  });
-  it('baut Läufe dort weiter auf, wo du stehst', () => {
-    const lauf = (tageHer: number, distanzKm: number): Lauf => ({ id: `${tageHer}`, datum: plusTage(HEUTE, -tageHer), typ: 'locker', distanzKm, dauerSek: 1, paceSekProKm: 400, test: false });
-    expect([startKm([], HEUTE), startKm([lauf(3, 6), lauf(10, 7)], HEUTE), startKm([lauf(60, 12)], HEUTE)]).toEqual([3, 6.5, 3]);
-    expect(Math.max(...laufKm(26, 6.5))).toBe(10);
-    const e = baue({ lauftage: [2, 6], neben: ['laufleistung'] }).einheiten.filter((x) => x.lauf);
-    expect(e.filter((x) => x.lauf!.typ === 'tempo').map((x) => x.woche)).toEqual([5, 6, 7, 9, 10, 11]);
-    expect(e.at(-1)!.lauf).toEqual({ typ: 'test', km: 5 });
-    expect(baue({ lauftage: [] }).einheiten).toHaveLength(36);
-  });
 });

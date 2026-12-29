@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useAnalyse } from '../bausteine/analyse';
 import { Blatt } from '../bausteine/Blatt';
-import { useEinstellungen, useUebungen } from '../bausteine/daten';
+import { useEinstellungen, useProfil, useUebungen } from '../bausteine/daten';
 import { Loeschen } from '../bausteine/Loeschen';
 import { Symbol } from '../bausteine/Symbol';
 import { Unterwegs } from '../bausteine/Unterwegs';
@@ -10,6 +10,7 @@ import { Zusammenfassung } from '../bausteine/Zusammenfassung';
 import { db } from '../db/db';
 import { laufendesWorkout, loescheWorkout, nimmAusfallZurueck, verschiebe } from '../db/training';
 import { montagVon, plusTage, TAGE, tagKurz, tagName } from '../regeln/datum';
+import { startgewicht } from '../regeln/profil';
 import { dauer, zahl } from '../regeln/text';
 import { GRUENDE } from '../regeln/treue';
 import { empfehle } from '../regeln/steigerung';
@@ -19,7 +20,7 @@ import type { Aktionen } from './typen';
 
 /** Details zu einer Planeinheit: Inhalt, Tag wechseln, starten oder Ergebnis ansehen. */
 export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin, trageAusfallEin, bearbeite, heute }: Aktionen & { id: string; heute: string; schliesse: () => void }) {
-  const uebungen = useUebungen(), geraet = useEinstellungen(), unterwegs = geraet?.unterwegs, daten = useAnalyse(heute);
+  const uebungen = useUebungen(), geraet = useEinstellungen(), profil = useProfil(heute), unterwegs = geraet?.unterwegs, daten = useAnalyse(heute);
   const d = useLiveQuery(async () => ({
     e: await db.planeinheiten.get(id),
     workout: (await db.workouts.where('planeinheitId').equals(id).toArray()).find((w) => w.status === 'abgeschlossen'),
@@ -35,6 +36,8 @@ export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin, trageA
     const u = uebungen.get(v.uebungId), verlauf = daten?.sitzungen.get(v.uebungId);
     const r = u?.messart === 'gewicht' && verlauf && geraet ? empfehle({ u, vorgabe: v, verlauf, heute: e.datum < heute ? heute : e.datum, leichter: e.leichter, geraet }) : undefined;
     const kg = r?.saetze[0]?.gewichtKg;
+    const einstieg = kg === undefined && u && profil && geraet && !verlauf?.length ? startgewicht(u, profil, v.bis, geraet) : undefined;
+    if (einstieg !== undefined) return <span className="leise klein block">Einstieg mit {zahl(einstieg)} kg{u!.hilfsgewicht ? ' Hilfe' : ''}</span>;
     return kg === undefined ? null : <span className="leise klein block">{zahl(kg)} kg{u?.hilfsgewicht ? ' Hilfe' : ''}{r!.art === 'steigern' ? ', gesteigert' : r!.art === 'senken' || r!.art === 'pause' ? ', leichter' : ''}</span>;
   };
 

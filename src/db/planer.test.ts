@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 import { beforeEach, expect, it } from 'vitest';
 import { UEBUNGEN } from '../daten/katalog';
 import { plusTage } from '../regeln/datum';
-import { STANDARDWUNSCH, wochenVorlage } from '../regeln/planer';
+import { vorgabeWunsch, wochenVorlage } from '../regeln/planer';
+import type { Profil } from '../regeln/profil';
 import { planAm, planEnde } from '../regeln/prognose';
 import { GymDatenbank } from './db';
 import { entferneZiel, setzeZiel, sitzungenVon, uebernimmPlan } from './planer';
@@ -12,7 +13,8 @@ import { beendeWorkout, legeUebungenAn, speichereSatz, startePlan, starteWorkout
 let db: GymDatenbank, nr = 0;
 beforeEach(async () => { db = new GymDatenbank(`planer-${nr++}`); await legeUebungenAn(db); });
 const alle = new Map(UEBUNGEN.map((u) => [u.id, u])), HEUTE = '2027-01-20', MONTAG = '2027-01-25';
-const neu = (montag = MONTAG) => uebernimmPlan(db, { wunsch: STANDARDWUNSCH, woche: wochenVorlage(STANDARDWUNSCH, alle), montag, heute: HEUTE });
+const profil: Profil = { erfahrung: 'mittel', beschwerden: ['knie'] }, WUNSCH = { ...vorgabeWunsch('haltung', profil), krafttage: [0, 1, 4], ausdauertage: [6] };
+const neu = (montag = MONTAG) => uebernimmPlan(db, { wunsch: WUNSCH, woche: wochenVorlage(WUNSCH, profil, alle), montag, heute: HEUTE, profil, tempo: 360 });
 
 it('ersetzt nur die Zukunft und lässt Trainiertes und alte Wochen stehen', async () => {
   await startePlan(db, '2027-01-04', new Date(2027, 0, 4, 8));
@@ -30,7 +32,7 @@ it('ersetzt nur die Zukunft und lässt Trainiertes und alte Wochen stehen', asyn
   expect(planEnde(plaene.find((p) => p.id === alt.id)!)).toBe(plusTage(MONTAG, -1));
   expect(planAm(plaene, HEUTE)!.id).toBe(alt.id);
   const dazu = planAm(plaene, MONTAG)!;
-  expect(dazu).toMatchObject({ laufzeitWochen: 12, wunsch: STANDARDWUNSCH });
+  expect(dazu).toMatchObject({ laufzeitWochen: 12, wunsch: WUNSCH });
   expect(dazu.zielIds).toHaveLength(1);
   expect(einheiten.filter((e) => e.datum < MONTAG)).toEqual(vorher.filter((e) => e.datum < MONTAG));
   // Das vorgezogene Training behält seine Einheit.
@@ -57,6 +59,6 @@ it('speichert ein Ziel je Übung, auch in der Sicherung', async () => {
   expect(await db.ziele.count()).toBe(1);
   await spieleEin(db, s);
   expect((await db.ziele.get('uebung-kniebeuge'))?.zielwert).toBe(110);
-  expect((await db.plaene.toArray())[0]!.wunsch).toEqual(STANDARDWUNSCH);
+  expect((await db.plaene.toArray())[0]!.wunsch).toEqual(WUNSCH);
   expect(await sitzungenVon(db, 'kniebeuge')).toEqual([]);
 });

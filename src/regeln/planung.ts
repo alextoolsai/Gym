@@ -40,7 +40,7 @@ export function aendereVorgabe(v: UebungsVorgabe, feld: Feld, richtung: 1 | -1, 
 /** Warnt, wenn schwere Beine und ein Lauf an aufeinanderfolgenden Tagen liegen. */
 export function beinHinweis(e: Pick<Planeinheit, 'vorlage' | 'typ' | 'titel' | 'uebungen' | 'leichter' | 'datum'>, andere: Planeinheit[]): string | undefined {
   const morgen = andere.filter((x) => !x.ausfall && x.datum === plusTage(e.datum, 1)), gestern = andere.filter((x) => !x.ausfall && x.datum === plusTage(e.datum, -1));
-  if (e.typ === 'kraft' && schwereBeine(e) && morgen.some((x) => x.lauf)) return 'Am nächsten Tag steht ein Lauf im Plan. Für deine Knie ist ein Tag Abstand besser.';
-  if (e.typ === 'lauf' && gestern.some(schwereBeine)) return 'Am Tag davor stehen schwere Beine im Plan. Für deine Knie ist ein Tag Abstand besser.';
+  if (e.typ === 'kraft' && schwereBeine(e) && morgen.some((x) => x.lauf)) return 'Am nächsten Tag steht ein Lauf im Plan. Für Knie und Erholung ist ein Tag Abstand besser.';
+  if (e.typ === 'lauf' && gestern.some(schwereBeine)) return 'Am Tag davor stehen schwere Beine im Plan. Für Knie und Erholung ist ein Tag Abstand besser.';
   return undefined;
 }

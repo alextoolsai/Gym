@@ -67,11 +67,11 @@ export function vorgabeText(v: UebungsVorgabe, u: Uebung | undefined): string {
 }
 export function laufText(l: LaufVorgabe): string {
   const strecke = l.anzahl && l.anzahl > 1 ? `${l.anzahl} × ${zahl(l.km / l.anzahl)} km` : `${zahl(l.km)} km`;
-  if (!l.paceVon || !l.paceBis) return `${strecke}, so schnell du kannst`;
+  if (!l.paceVon || !l.paceBis) return l.typ === 'test' ? `${strecke}, so schnell du kannst` : `${strecke}, so locker, dass du reden kannst`;
   return `${strecke} in ${l.paceVon === l.paceBis ? dauer(l.paceVon) : `${dauer(l.paceVon)}–${dauer(l.paceBis)}`} Min./km`;
 }
 export function laufHinweis(l: LaufVorgabe): string | undefined {
-  if (l.typ === 'locker') return 'So langsam, dass du dich unterhalten könntest. Tun die Knie weh, hör auf und geh zurück.';
+  if (l.typ === 'locker') return 'So langsam, dass du dich unterhalten könntest. Tut etwas weh, hör auf und geh zurück.';
   if (l.typ === 'lang') return undefined;
   const pause = l.anzahl && l.anzahl > 1 ? ', dazwischen 2–3 Minuten traben' : '';
   return l.km > 20 ? undefined : `Vorher 2 km einlaufen, danach 1 km auslaufen${pause}.`;
@@ -80,7 +80,7 @@ export function laufHinweis(l: LaufVorgabe): string | undefined {
 export function geschaetzteMinuten(uebungen: UebungsVorgabe[], alle: ReadonlyMap<string, Uebung>): number {
   const sek = uebungen.reduce((a, v) => {
     const u = alle.get(v.uebungId);
-    return a + 90 + v.saetze * ((u?.pauseSek ?? 90) + (u?.messart === 'sekunden' ? ((v.von + v.bis) / 2) * (u.jeSeite ? 2 : 1) : u?.jeSeite ? 80 : 45));
+    return a + 90 + v.saetze * ((v.pauseSek ?? u?.pauseSek ?? 90) + (u?.messart === 'sekunden' ? ((v.von + v.bis) / 2) * (u.jeSeite ? 2 : 1) : u?.jeSeite ? 80 : 45));
   }, 0);
   return Math.max(5, Math.round(sek / 300) * 5);
 }

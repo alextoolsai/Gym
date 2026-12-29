@@ -49,8 +49,8 @@ function Eingabe({ messwerte, heute, schliesse }: { messwerte: Messwert[]; heute
           </span></label>
         ))}
         <label className="zeile"><span>Gemessen am</span><input type="date" value={datum} max={heute} onChange={(x) => { if (x.target.value) setzeDatum(x.target.value); }} /></label>
-        <div className="zeile"><span>Vergleich mit</span><div className="wahl" role="group" aria-label="Vergleich mit">
-          {([['m', 'Männern'], ['w', 'Frauen']] as const).map(([g, n]) => <button key={g} aria-pressed={e.geschlecht === g} onClick={() => void setzeEinstellung(db, 'geschlecht', g)}>{n}</button>)}
+        <div className="zeile"><span>Geschlecht</span><div className="wahl" role="group" aria-label="Geschlecht">
+          {([['w', 'Weiblich'], ['m', 'Männlich']] as const).map(([g, n]) => <button key={g} aria-pressed={e.geschlecht === g} onClick={() => void setzeEinstellung(db, 'geschlecht', g)}>{n}</button>)}
         </div></div>
       </div>
       {falsch.length > 0 && <p className="folge leise" role="status">{falsch.map(([k, name, einheit, [a, b]]) => (k === 'jahr' ? `${name}: ${a} bis ${b}.` : `${name}: ${a} bis ${b} ${einheit}.`)).join(' ')}</p>}
@@ -92,7 +92,7 @@ export function Koerperwerte({ messwerte, heute }: { messwerte: Messwert[]; heut
       {bauch?.wert !== undefined && (
         <>
           <h3>Bauchumfang {zahl(bauch.wert)} cm</h3>
-          <p className="leise">{b === undefined ? 'Für die Einordnung fehlt die Angabe „Vergleich mit“.'
+          <p className="leise">{b === undefined ? 'Für die Einordnung fehlt dein Geschlecht im Profil.'
             : b === 0 ? `Unauffällig. Nach WHO steigt das Risiko für Herz und Stoffwechsel über ${grenze![0]} cm.`
             : `${b === 1 ? 'Erhöhtes' : 'Deutlich erhöhtes'} Risiko für Herz und Stoffwechsel nach WHO, die Grenze liegt bei ${grenze![b - 1]} cm.`}</p>
         </>

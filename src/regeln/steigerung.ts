@@ -70,7 +70,7 @@ export function empfehle({ u, vorgabe, verlauf, heute, leichter, geraet }: {
       const mehr = alt.map((s) => ({ menge: mengeVon(s) + (zeit ? zeitSchritt(mengeVon(s), 1) : 1) }));
       return { art: 'steigern', saetze: mehr, kurz: (n) => `zuletzt ${satzText(alt[n] ?? alt.at(-1)!, u)}, ${eins((mehr[n] ?? mehr.at(-1)!).menge)}`, grund: `${oben} Leg etwas drauf oder tausch gegen eine schwerere Variante.` };
     }
-    const plus = istBein(u) && u.geraetetyp !== 'kurzhantel' ? R.beineKg : R.schrittKg;
+    const plus = istBein(u) && u.geraetetyp !== 'kurzhantel' && (alt[0]!.gewichtKg ?? 0) >= R.beineAbKg ? R.beineKg : R.schrittKg;
     const saetze = mitKg((kg) => (u.geraetetyp === 'kurzhantel' ? naechsteStufe(kg, 1, stufen) : stelle(kg, kg + (u.hilfsgewicht ? -plus : plus), stufen))), kg = abstand(saetze);
     if (kg > 0) {
       const wort = u.hilfsgewicht ? 'weniger Hilfe' : 'mehr';

@@ -4,7 +4,10 @@ import {
   dateiname, erstelleSicherung, leseSicherung, SicherungsFehler, spieleEin, umfangDatei, umfangDatenbank, type Sicherung, type Umfang,
 } from '../db/sicherung';
 import { legeUebungenAn } from '../db/training';
-import { useEinstellungen } from '../bausteine/daten';
+import { richteProfilEin } from '../db/uebergang';
+
+import { ProfilKarte } from './Profil';
+import { useEinstellungen, useHeute } from '../bausteine/daten';
 import { Symbol } from '../bausteine/Symbol';
 
 const kg = (n: number) => `${n.toLocaleString('de-DE')} kg`;
@@ -26,6 +29,7 @@ function Stufen({ name, werte, wert, setze }: { name: string; werte: number[]; w
 type Meldung = { art: 'gut' | 'fehler'; text: string };
 
 export function Mehr({ offlineBereit }: { offlineBereit: boolean }) {
+  const heute = useHeute();
   const werte = useEinstellungen();
   const [meldung, setzeMeldung] = useState<Meldung>();
   const [arbeitet, setzeArbeitet] = useState(false);
@@ -99,6 +103,7 @@ export function Mehr({ offlineBereit }: { offlineBereit: boolean }) {
     try {
       await spieleEin(db, auswahl.neu);
       await legeUebungenAn(db);
+      await richteProfilEin(db);
       setzeMeldung({ art: 'gut', text: `Wiederhergestellt: Stand vom ${zeitpunkt(auswahl.neu.erstelltAm)}.` });
     } catch (e) {
       setzeMeldung({ art: 'fehler', text: e instanceof SicherungsFehler ? e.message : 'Das Wiederherstellen hat nicht geklappt. Deine bisherigen Daten sind unverändert.' });
@@ -112,6 +117,7 @@ export function Mehr({ offlineBereit }: { offlineBereit: boolean }) {
   return (
     <>
       <h1 className="titel">Mehr</h1>
+      <ProfilKarte heute={heute} />
       <section className="karte">
         <h2>Datensicherung</h2>
         <p className="leise">{werte.letzteSicherung ? `Letzte Sicherung: ${zeitpunkt(werte.letzteSicherung)}.` : 'Noch keine Sicherung.'} Löschst du die App vom Homebildschirm, sind auch die Daten weg.</p>

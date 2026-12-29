@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAnalyse, type AnalyseDaten } from '../bausteine/analyse';
-import { usePlan } from '../bausteine/daten';
+import { usePlan, useProfil } from '../bausteine/daten';
 import { Marke, prozentText, Wochensaeulen } from '../bausteine/Diagramme';
 import { Figur } from '../bausteine/Figur';
 import { Symbol } from '../bausteine/Symbol';
@@ -9,6 +9,7 @@ import type { Lauf, Uebung } from '../db/typen';
 import { bereichsurteil, letzteWochen, saetzeJeMuskel, type Bereichsurteil, type Lage } from '../regeln/analyse';
 import { laufUrteil } from '../regeln/ausdauer';
 import { plusTage, tageZwischen, tagKurz } from '../regeln/datum';
+import { wunschVon } from '../regeln/planer';
 import { planEnde } from '../regeln/prognose';
 import { SCHWELLEN } from '../regeln/schwellen';
 import { zahl } from '../regeln/text';
@@ -18,33 +19,26 @@ import { Trainingstreue } from './Trainingstreue';
 import { ANALYSEBEREICHE, type Analysebereich } from './typen';
 import { Planstand, Zielkarte } from './Ziele';
 import { UebungsVerlauf } from './UebungsVerlauf';
+import { Rueckblick } from './Rueckblick';
+import { begruendung } from './urteil';
+import { hauptaussage, PlanzielKarte } from './Zielstand';
 
 const NOETIG = SCHWELLEN.einheitenJeVergleich * 2;
 const saetzeText = (n: number) => (n === 1 ? '1 Satz' : `${zahl(n, 1)} Sätze`);
 const standText = (l: Lage | Bereichsurteil) => ('grund' in l && l.grund === 'alt' ? 'Zuletzt zu lange her' : 'grund' in l && l.grund === 'koerpergewicht' ? 'Körpergewicht fehlt' : `${l.einheiten} von ${NOETIG} Einheiten`);
 
-export function urteilstitel(b: Bereichsurteil): string {
-  return b.trend ? { besser: 'Du wirst stärker', stabil: 'Deine Kraft ist stabil', schlechter: 'Deine Kraft lässt nach' }[b.trend.urteil] : 'Noch kein Urteil';
-}
-export function begruendung(b: Bereichsurteil, ganz = false): string {
-  if (b.trend) {
-    const t = b.treiber;
-    return `Im Schnitt ${prozentText(b.trend.prozent)}.${t ? ` ${b.trend.urteil === 'besser' ? 'Größter Zuwachs' : 'Größter Rückgang'}: ${t.name}, ${prozentText(t.prozent)}.` : ''}`;
-  }
-  if (!b.einheiten) return `Ein Urteil gibt es ab ${NOETIG} Einheiten einer Übung${ganz ? ` bei mindestens ${SCHWELLEN.uebungenFuerGesamturteil} Übungen` : ''}.`;
-  if (ganz && b.mitTrend) return `${b.mitTrend} von ${SCHWELLEN.uebungenFuerGesamturteil} nötigen Übungen haben schon einen Trend.`;
-  return b.einheiten < NOETIG ? `Bisher ${b.einheiten} von ${NOETIG} Einheiten bei deiner häufigsten Übung.` : 'Die letzten Einheiten liegen zu lange zurück oder lassen sich nicht vergleichen.';
-}
-
 function Ganz({ daten, heute, waehle }: { daten: AnalyseDaten; heute: string; waehle: (k: Analysebereich) => void }) {
   const lauf = laufUrteil(daten.laeufe, heute), stand = usePlan(), plan = stand?.plan;
   // In den ersten vier Wochen eines neuen Plans bleibt das Ergebnis des vorigen sichtbar.
   const voriger = plan && tageZwischen(plan.startdatum, heute) < 28 ? stand?.plaene.find((p) => plusTage(planEnde(p), 1) === plan.startdatum && p.startdatum <= heute) : undefined;
+  const profil = useProfil(heute), wunsch = plan && profil && wunschVon(plan, profil), aussage = hauptaussage(daten, wunsch, heute);
   const [offen, setzeOffen] = useState<Uebung>();
   return (
     <>
-      <h1 className="titel mitte">{urteilstitel(daten.ganz)}</h1>
-      <p className="mitte unterzeile leise">{begruendung(daten.ganz, true)}</p>
+      <h1 className="titel mitte">{aussage.titel}</h1>
+      <p className="mitte unterzeile leise">{aussage.text}</p>
+      {plan && wunsch && plan.startdatum <= heute && planEnde(plan) >= heute && <PlanzielKarte plan={plan} wunsch={wunsch} daten={daten} heute={heute} />}
+      <section className="karte"><h2>Rückblick</h2><Rueckblick daten={daten} heute={heute} /></section>
       <section className="karte">
         <h2>Trainiert in 7 Tagen</h2>
         <Figur saetze={saetzeJeMuskel(daten.sitzungen, daten.uebungen, plusTage(heute, -6), heute)} />

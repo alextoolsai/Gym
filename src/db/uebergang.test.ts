@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { GymDatenbank } from './db';
 import { aktiverPlan, beendeWorkout, legeUebungenAn, planeinheiten, speichereLauf, speichereSatz, startePlan, starteWorkout, verschiebe } from './training';
-import { richteEinenLaufEin, richteJahreswechselEin, richteRueckenstartEin } from './uebergang';
+import { richteEinenLaufEin, richteJahreswechselEin, richteProfilEin, richteRueckenstartEin } from './uebergang';
 
 let db: GymDatenbank;
 let nr = 0;
@@ -12,8 +12,8 @@ afterEach(() => db.delete());
 const kurz = async (bis = '2027-01-05') => (await planeinheiten(db, (await aktiverPlan(db))!.id)).filter((e) => e.datum <= bis).map((e) => `${e.datum} ${e.titel}`);
 const SOLL = ['2026-12-30 Beine schwer', '2026-12-31 Rücken und Bizeps', '2027-01-03 Lockerer Lauf', '2027-01-04 Rücken und Haltung', '2027-01-05 Beine schwer'];
 
-it.each([['ohne Plan', undefined], ['Plan ab dieser Woche', '2026-12-28'], ['Plan ab nächster Woche', '2027-01-04']])('%s: gleicher Ablauf', async (_n, montag) => {
-  if (montag) await startePlan(db, montag, DI);
+it.each([['Plan ab dieser Woche', '2026-12-28'], ['Plan ab nächster Woche', '2027-01-04']])('%s: gleicher Ablauf', async (_n, montag) => {
+  await startePlan(db, montag, DI);
   await Promise.all([richteJahreswechselEin(db, DI), richteJahreswechselEin(db, DI)]);
   expect(await kurz()).toEqual(SOLL);
   expect((await aktiverPlan(db))!.startdatum).toBe('2026-12-28');
@@ -41,6 +41,7 @@ it('behält Trainiertes und spätere Verschiebungen', async () => {
 it('läuft nur einmal und nicht mehr 2027', async () => {
   await richteJahreswechselEin(db, new Date(2027, 0, 1, 9));
   expect(await db.plaene.count()).toBe(0);
+  await startePlan(db, '2026-12-28', DI);
   await richteJahreswechselEin(db, DI);
   const beine = (await planeinheiten(db, (await aktiverPlan(db))!.id))[0]!;
   await verschiebe(db, beine.id, '2027-01-01', '2026-12-29');
@@ -49,6 +50,7 @@ it('läuft nur einmal und nicht mehr 2027', async () => {
 });
 
 it('legt am 2. Januar einmalig ein Rückentraining an', async () => {
+  await startePlan(db, '2026-12-28', DI);
   await richteJahreswechselEin(db, DI);
   await richteRueckenstartEin(db, new Date(2026, 11, 30, 9));
   await richteRueckenstartEin(db, new Date(2026, 11, 30, 9));
@@ -77,4 +79,26 @@ it('macht aus zwei Läufen pro Woche einen lockeren', async () => {
   expect(laeufe).toHaveLength(13);
   expect(await db.planeinheiten.get(`${id}-w12-t1`)).toMatchObject({ titel: 'Beine schwer', leichter: true });
   expect(await db.laeufe.count()).toBe(1);
+});
+
+it('lässt ein neues Gerät leer, auch später', async () => {
+  await richteJahreswechselEin(db, DI); await richteRueckenstartEin(db, DI); await richteEinenLaufEin(db); await richteProfilEin(db);
+  expect([await db.plaene.count(), await db.planeinheiten.count()]).toEqual([0, 0]);
+  expect(await db.einstellungen.get('ausgangslauf')).toBeUndefined();
+  expect(await db.einstellungen.get('beschwerden')).toBeUndefined();
+  // Der erste eigene Plan ändert daran nichts mehr.
+  await startePlan(db, '2026-12-28', DI);
+  const vorher = await db.planeinheiten.toArray();
+  await richteJahreswechselEin(db, DI); await richteEinenLaufEin(db); await richteProfilEin(db);
+  expect(await db.planeinheiten.toArray()).toEqual(vorher);
+  expect(await db.einstellungen.get('beschwerden')).toBeUndefined();
+});
+it('übernimmt Halbmarathon und Knie auf dem bisherigen Gerät einmalig ins Profil', async () => {
+  await startePlan(db, '2026-12-28', DI);
+  await richteProfilEin(db);
+  expect((await db.einstellungen.get('ausgangslauf'))?.wert).toEqual({ km: 21.0975, sek: 7595 });
+  expect((await db.einstellungen.get('beschwerden'))?.wert).toEqual(['knie']);
+  await db.einstellungen.put({ id: 'beschwerden', wert: [] });
+  await richteProfilEin(db);
+  expect((await db.einstellungen.get('beschwerden'))?.wert).toEqual([]);
 });

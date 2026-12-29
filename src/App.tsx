@@ -5,7 +5,7 @@ import { useHeute } from './bausteine/daten';
 import { db, leseEinstellung } from './db/db';
 import { legeUebungenAn, starteWorkout } from './db/training';
 import { AusfallBlatt, Pflichtabfrage } from './bereiche/Ausfall';
-import { richteEinenLaufEin, richteJahreswechselEin, richteRueckenstartEin } from './db/uebergang';
+import { richteEinenLaufEin, richteJahreswechselEin, richteProfilEin, richteRueckenstartEin } from './db/uebergang';
 import { Analyse } from './bereiche/Analyse';
 import { Bearbeiten } from './bereiche/Bearbeiten';
 import { Einheit } from './bereiche/Einheit';
@@ -45,6 +45,7 @@ export function App() {
       .then(() => richteJahreswechselEin(db, new Date()))
       .then(() => richteRueckenstartEin(db, new Date()))
       .then(() => richteEinenLaufEin(db))
+      .then(() => richteProfilEin(db))
       .catch(() => {})
       // Erst nach den Umstellungen nach verpassten Einheiten fragen.
       .finally(() => setzeBereit(true));

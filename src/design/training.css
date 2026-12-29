@@ -298,3 +298,116 @@ input[type="date"] { min-height: var(--tipp); border: 0; background: var(--akzen
 .planstand dt { display: flex; justify-content: space-between; align-items: baseline; gap: var(--a3); font-weight: var(--mittel); }
 .planstand dd { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: var(--a2); margin-top: var(--a1); font-variant-numeric: tabular-nums; }
 .planstand i { display: block; font-style: normal; font-size: var(--s-klein); color: var(--text-leise); }
+
+/* ---------- Fragebogen ---------- */
+dialog.voll { width: 100%; max-width: 520px; height: 100dvh; max-height: none; margin: 0 auto; padding: 0; border-radius: 0; background: var(--grund); box-shadow: none; overflow: hidden; }
+dialog.voll[open] { display: grid; grid-template-rows: auto 1fr auto; animation: herein var(--weich) var(--kurve); }
+.voll > header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: var(--a4); padding: calc(var(--sicher-oben) + var(--a2)) var(--a4) var(--a2); }
+.voll > header .rund { background: var(--glas); box-shadow: 0 0 0 0.5px var(--glasrand); }
+.etappen { display: flex; gap: 5px; }
+.etappen i { flex: 1; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--text) 16%, transparent); transition: background var(--weich); }
+.etappen .an { background: var(--akzent); }
+.voll > .inhalt { overflow-y: auto; overscroll-behavior: contain; padding: var(--a2) var(--a3) var(--a5); animation: herein var(--weich) var(--kurve); }
+.voll > footer { padding: var(--a3) var(--a4) max(calc(var(--sicher-unten) + var(--a1)), var(--a4)); background: var(--grund); box-shadow: 0 -0.5px 0 var(--glasrand); }
+.voll > footer .knopf { margin: 0; }
+.voll h1.titel { font-size: var(--s-titel); font-weight: var(--duenn); }
+.voll h3 { margin-left: var(--a3); }
+.voll .karte h3 { margin-left: 0; }
+.voll .karte h3:first-child { margin-top: 0; }
+.voll .ziele { margin-top: 0; }
+.voll .ziele button:not([aria-pressed="true"]) { background: var(--glas); box-shadow: 0 0 0 0.5px var(--glasrand); }
+.voll .karte .auswahlknoepfe button:not([aria-pressed="true"]), .voll .karte .ziele button:not([aria-pressed="true"]) { background: var(--akzent-weich); box-shadow: none; }
+.voll > .inhalt > .meldung { margin: var(--a3) 0; }
+.ziele.knapp { gap: 6px; }
+.ziele.knapp button { display: block; min-height: 58px; }
+.auswahlknoepfe.zwei, .auswahlknoepfe.drei, .auswahlknoepfe.fuenf { display: grid; gap: 6px; }
+.auswahlknoepfe.zwei { grid-template-columns: 1fr 1fr; } .auswahlknoepfe.drei { grid-template-columns: repeat(3, 1fr); } .auswahlknoepfe.fuenf { grid-template-columns: repeat(5, 1fr); }
+.auswahlknoepfe.drei button, .auswahlknoepfe.fuenf button { padding: 0 var(--a1); }
+.auswahlknoepfe.hoch button { min-height: 60px; border-radius: var(--r-klein); font-size: var(--s-text); }
+.absatzklein { margin-top: var(--a2); }
+.voll > .inhalt > .absatzklein { margin-left: var(--a3); margin-right: var(--a3); }
+.falsch { color: var(--schlechter); text-align: right; padding-bottom: var(--a2); }
+.mischband { display: flex; gap: 2px; height: 44px; margin-bottom: var(--a2); font-variant-numeric: tabular-nums; }
+.mischband i { flex: 1 1 0; display: grid; place-items: center; font-style: normal; font-size: var(--s-klein); font-weight: var(--fest); transition: flex-grow var(--weich) var(--kurve); }
+.mischband i:first-child { border-radius: var(--r-klein) 0 0 var(--r-klein); } .mischband i:last-child { border-radius: 0 var(--r-klein) var(--r-klein) 0; } .mischband i:only-child { border-radius: var(--r-klein); }
+i.maschine { background: var(--akzent); color: var(--auf-akzent); }
+i.frei { background: color-mix(in srgb, var(--akzent) 38%, var(--flaeche)); color: var(--text); }
+i.koerper { background: color-mix(in srgb, var(--text) 16%, var(--flaeche)); color: var(--text); }
+.mitpunkt { display: flex; align-items: center; gap: var(--a2); line-height: 1.25; }
+.mitpunkt i { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+.zielwahl { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; margin: var(--a4) 0 var(--a2); text-align: center; }
+.zielwahl .rund { background: var(--akzent-weich); box-shadow: none; }
+.zielwahl b { font-size: 4rem; font-weight: var(--hauch); letter-spacing: -0.045em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.zielwahl small { font-size: 1.25rem; font-weight: var(--mittel); margin-left: 5px; }
+.meldung.urteil { background: var(--glas); box-shadow: 0 0 0 0.5px var(--glasrand); }
+.meldung.urteil button { min-height: var(--tipp); color: var(--akzent); font-weight: var(--fest); text-align: left; }
+.warum ul { display: grid; gap: var(--a3); margin-top: var(--a3); }
+.warum li { display: flex; gap: var(--a3); line-height: 1.35; }
+.warum .symbol { color: var(--akzent); margin-top: 0.18em; }
+.textknopf.schmal { width: auto; }
+.textknopf.rot { color: var(--schlechter); }
+.textknopf:disabled { opacity: 0.4; }
+
+/* ---------- Trainingsplan ändern ---------- */
+.wahl.zweiteilig { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; margin-bottom: var(--a3); border-radius: var(--r-rund); background: color-mix(in srgb, var(--text) 8%, transparent); }
+.wahl.zweiteilig [aria-pressed="true"], .blatt .wahl.zweiteilig [aria-pressed="true"] { background: var(--flaeche); box-shadow: 0 1px 4px #0000001f; }
+.einheit { padding: var(--a2) var(--a3); margin-bottom: var(--a2); }
+.einheit > .eintrag { justify-content: flex-start; padding: var(--a1); }
+.einheit > .eintrag > .symbol { margin-left: auto; transition: transform var(--schnell) var(--kurve); }
+.einheit.offen > .eintrag > .symbol { transform: rotate(180deg); }
+.einheit > .eintrag .tag { height: 44px; background: var(--akzent-weich); flex: none; }
+.einheit > .eintrag .tag b { font-weight: var(--fest); font-size: 0.9375rem; }
+.einheit > .eintrag > span > b { font-size: 1.0625rem; }
+.einheit > .eintrag > span > .leise { display: block; }
+.einheitinhalt { padding: 0 var(--a2) var(--a2); }
+.satzliste li { border-top: 1px solid var(--linie); }
+.satzzeile { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--a2); min-height: 66px; }
+.satzzeile > button { min-height: 60px; text-align: left; line-height: 1.25; }
+.satzzeile > button b { display: block; font-weight: var(--mittel); }
+.satzzeile .stufen { gap: 0; }
+.satzzeile output { min-width: 40px; line-height: 1.1; }
+.satzzeile output b { display: block; font-size: 1.125rem; }
+.satzzeile output span { font-size: var(--s-leiste); font-weight: var(--normal); }
+.satzliste .feinheiten { margin: 0 0 var(--a3); }
+.knopf.umrandet { gap: var(--a2); background: none; box-shadow: inset 0 0 0 1.5px var(--glasrand); margin-bottom: var(--a4); }
+.knopf.haftend { position: sticky; bottom: var(--a4); }
+.kurzmeldung { position: fixed; z-index: 11; left: 50%; transform: translateX(-50%); bottom: calc(max(calc(var(--sicher-unten) - var(--a2)), var(--a3)) + var(--leiste) + var(--a2)); display: flex; align-items: center; gap: var(--a2); min-height: 48px; padding: 0 var(--a2) 0 var(--a4); border-radius: var(--r-rund); background: var(--text); color: var(--grund); font-weight: var(--mittel); white-space: nowrap; box-shadow: var(--schatten); animation: herein var(--weich) var(--kurve); }
+.kurzmeldung.zurueck, .kurzmeldung.fehler { padding-right: var(--a4); }
+.kurzmeldung button { min-height: var(--tipp); padding: 0 var(--a3); font-weight: var(--fest); text-decoration: underline; text-underline-offset: 3px; }
+.bilanz .eintrag { padding: var(--a1) var(--a2); }
+.bilanz .eintrag span > .leise { display: block; }
+.bilanz ul { padding: var(--a2) var(--a2) 0; }
+.bilanz li { display: grid; grid-template-columns: 9.4em 1fr 2.4em; align-items: center; gap: var(--a2); min-height: 30px; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.bilanz li > :last-child { text-align: right; }
+.bilanz .wenig > :last-child, .bilanz .viel > :last-child { color: var(--schlechter); font-weight: var(--fest); }
+.messband { position: relative; height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+.messband u { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--akzent) 26%, transparent); border-radius: 3px; }
+.messband i { position: absolute; left: 0; top: 4px; height: 6px; border-radius: 0 3px 3px 0; background: var(--akzent); transition: width var(--weich) var(--kurve); }
+.bilanz > .klein { padding: var(--a2); }
+
+/* ---------- Ziel und Rückblick ---------- */
+.zielkopf { display: flex; justify-content: space-between; align-items: baseline; gap: var(--a3); }
+.zielkopf b { font-weight: var(--mittel); }
+.zielbalken.gross { display: block; position: relative; height: 12px; border-radius: 6px; margin: var(--a2) 0; overflow: visible; font-size: inherit; }
+.zielbalken.gross i { border-radius: 6px; }
+.zielbalken u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--flaeche); }
+.pruefpunkte { margin-top: var(--a3); }
+.pruefpunkte li { display: grid; grid-template-columns: 22px 1fr; gap: var(--a2); padding: 11px 0; border-top: 1px solid var(--linie); }
+.pruefpunkte .symbol { width: 20px; height: 20px; margin-top: 1px; color: var(--text-leise); }
+.pruefpunkte .gut .symbol { color: var(--besser); } .pruefpunkte .wenig .symbol { color: var(--schlechter); }
+.pruefpunkte b { display: flex; justify-content: space-between; gap: var(--a3); font-weight: var(--mittel); font-variant-numeric: tabular-nums; }
+.pruefpunkte b span { font-weight: var(--normal); }
+.blaettern { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; min-height: 52px; }
+.blaettern button:disabled { opacity: 0.35; }
+.fazit { font-size: 1.75rem; font-weight: var(--duenn); letter-spacing: -0.03em; line-height: 1.15; text-align: center; margin: var(--a3) 0 var(--a4); text-wrap: balance; }
+.kennzahlen { display: grid; grid-template-columns: 1fr 1fr; gap: var(--a4) var(--a3); }
+.kennzahlen dt { font-size: var(--s-klein); color: var(--text-leise); }
+.kennzahlen dd { font-size: 1.375rem; font-weight: var(--mittel); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.kennzahlen small { display: block; font-size: var(--s-klein); font-weight: var(--normal); letter-spacing: 0; color: var(--text-leise); }
+.kurzliste li { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); min-height: 48px; border-top: 1px solid var(--linie); line-height: 1.3; }
+.kurzliste li:first-child { border-top: 0; }
+.rechtsbuendig { text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+.rechtsbuendig b, .rechtsbuendig span { display: block; font-weight: var(--mittel); }
+.rechtsbuendig span { font-weight: var(--normal); }
+.auswahlknoepfe + .zeile { margin-top: var(--a3); border-top: 0; }
+.einheitinhalt input + .zeile, .einheitinhalt label + .zeile { border-top: 0; margin-top: var(--a2); }

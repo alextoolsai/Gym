@@ -46,7 +46,7 @@ export const SCHWELLEN = {
   /** Ab so vielen fälligen Einheiten zeigt die Trainingstreue eine Prozentzahl. */
   einheitenFuerTreue: 4,
   /** Steigerung im Training: Schritte in kg, Senkung in Prozent, Pause in Tagen. */
-  steigerung: { schrittKg: 2.5, beineKg: 5, senkenProzent: 7.5, pauseTage: 14, pauseProzent: 10 },
+  steigerung: { schrittKg: 2.5, beineKg: 5, /** Darunter wären 5 kg zu viel auf einmal. */ beineAbKg: 50, senkenProzent: 7.5, pauseTage: 14, pauseProzent: 10 },
   /** So lange stabil, bis die App eine Änderung vorschlägt. */
   stabilTage: 28,
   /**
@@ -54,10 +54,34 @@ export const SCHWELLEN = {
    * Die Unsicherheit ist ein Anteil des Zuwachses: mindestens so groß wird sie angezeigt, darüber gibt es kein Datum.
    */
   prognose: { fensterTage: 56, einheiten: 6, mindestTage: 28, horizontTage: 182, mindestUnsicherheit: 0.2, hoechsteUnsicherheit: 0.5 },
+  /** Ausgangskraft: Frauen im Mittel gegenüber Männern gleichen Gewichts, Erfahrung, Alter ab 50 je Jahr. */
+  startgewicht: { frauOben: 0.6, frauUnten: 0.75, erfahrung: { anfang: 1, mittel: 1.3, fortgeschritten: 1.65 }, alterAb: 50, jeJahr: 0.01, hoechsterBmi: 27 },
+  /** Realistischer Fortschritt pro Woche in Prozent. Ab dem 1,3-Fachen gilt ein Ziel als zu schnell. */
+  tempo: {
+    kraft: { anfang: 1.6, mittel: 0.8, fortgeschritten: 0.35 }, zunehmen: { anfang: 0.35, mittel: 0.25, fortgeschritten: 0.15 }, abnehmen: 0.6,
+    abnehmenHoechstens: 1, ehrgeizig: 1.3, aelterAb: 50, aelterAnteil: 0.8,
+  },
+  /** Unter diesem BMI schlägt die App kein Abnehmen vor, unter dem zweiten lässt sie es nicht zu. */
+  abnehmenBmi: { vorschlag: 20, grenze: 18.5 },
+  /** Wochensätze je Muskel: Untergrenze nach Ziel und Erfahrung, Obergrenze für alle. */
+  wochensaetze: {
+    muskelaufbau: { anfang: 6, mittel: 10, fortgeschritten: 12 }, kraft: { anfang: 5, mittel: 6, fortgeschritten: 8 }, definition: { anfang: 5, mittel: 8, fortgeschritten: 10 },
+    sonst: { anfang: 4, mittel: 5, fortgeschritten: 6 }, hoechstens: { anfang: 14, mittel: 18, fortgeschritten: 20 }, anteilOhneSchwerpunkt: 0.8,
+  },
+  /** Fortschritt gilt als im Plan, wenn mindestens dieser Anteil des bisher Nötigen erreicht ist. */
+  imPlanAnteil: 0.8,
+  zielFruehestensTage: 14,
+  /** Rückblick: eine Übung zählt als besser oder schwächer gegenüber dem Schnitt der letzten Einheiten davor. */
+  rueckblickVergleich: 3,
   /** Planer: jede wievielte Woche leichter ist, Mindestzahl an Übungen und Aufbau der Läufe. */
   leichtereWocheAlle: 4,
   uebungenJeEinheit: 3,
-  laufplan: { startKm: 3, schrittKm: 0.5, leichterAnteil: 0.75, hoechstensKm: 10, tempoAbWoche: 5 },
+  uebungenHoechstens: 8,
+  laufplan: { startKm: 3, schrittKm: 0.5, leichterAnteil: 0.75, hoechstensKm: 10, tempoAbWoche: 5, ausdauerProzent: 10, laengsterKm: 18, zielAnteil: 0.85 },
+  /** Ab diesem BMI beginnt Ausdauer gelenkschonend. */
+  gelenkschonendBmi: 30,
+  /** Ab diesem Alter: leichterer Bereich, mehr Beweglichkeit, jede dritte Woche leichter. */
+  aelter: { bereich: 50, erholung: 60 },
   /** Ab so vielen Sätzen für Oberschenkel und Gesäß gilt eine Einheit als schwer für die Beine. */
   saetzeSchwereBeine: 6,
   /** Außerhalb dieses Tempos (Sek. pro km) fragt die Laufeingabe nach. */

@@ -49,7 +49,7 @@ const PFLICHT: Record<TabellenName, Record<string, (v: unknown) => boolean>> = {
   saetze: { workoutId: text, uebungId: text, nummer: zahl },
   laeufe: { datum, typ: text, distanzKm: zahl, dauerSek: zahl, paceSekProKm: zahl, test: janein },
   messwerte: { datum, art: text },
-  einstellungen: { wert: (v) => text(v) || zahl(v) || janein(v) },
+  einstellungen: { wert: (v) => text(v) || zahl(v) || janein(v) || (typeof v === 'object' && v !== null) },
 };
 
 /* ---------- Erstellen, Lesen, Einspielen ---------- */
