@@ -1,0 +1,10 @@
+node_modules
+dist
+.DS_Store
+*.local
+
+# Bleibt privat auf dem Mac, das Projekt auf GitHub ist öffentlich
+KONZEPT.md
+CLAUDE.md
+design/
+gym-sicherung-*.json
