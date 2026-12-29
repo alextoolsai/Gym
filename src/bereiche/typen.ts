@@ -1,8 +1,11 @@
+import { TEILBEREICHE, type Teilbereich } from '../daten/uebungen';
 import type { Lauf, Planeinheit } from '../db/typen';
 
 export type Bereich = 'heute' | 'plan' | 'uebungen' | 'analyse' | 'mehr';
-export type Koerperbereich = 'beine' | 'ruecken' | 'laufen';
-export const KOERPERBEREICHE: Record<Koerperbereich, string> = { beine: 'Beine', ruecken: 'Rücken', laufen: 'Laufen' };
+export type Analysebereich = 'ganz' | Teilbereich | 'ausdauer';
+export const ANALYSEBEREICHE: Record<Analysebereich, string> = {
+  ganz: 'Gesamt', beine: TEILBEREICHE.beine.name, ruecken: TEILBEREICHE.ruecken.name, brust: TEILBEREICHE.brust.name, arme: TEILBEREICHE.arme.name, rumpf: TEILBEREICHE.rumpf.name, ausdauer: 'Ausdauer',
+};
 
 /** Was die Bereiche in der App auslösen können. */
 export interface Aktionen {

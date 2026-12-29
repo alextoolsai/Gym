@@ -49,3 +49,6 @@ export function erzeugePlan(id: string, montag: string, ab: string): { plan: Pla
     einheiten: einheiten.filter((e) => e.datum >= ab).sort((a, b) => a.datum.localeCompare(b.datum)),
   };
 }
+
+/** Ausgangswert aus dem Konzept: Halbmarathon in 6:00 Min./km. */
+export const AUSGANGSLAUF = { km: 21.0975, sek: 7595 };

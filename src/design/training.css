@@ -180,3 +180,67 @@ input[type="date"] { min-height: var(--tipp); border: 0; background: var(--akzen
 .werkzeuge button { min-height: var(--tipp); border-radius: var(--r-rund); background: var(--flaeche); font-weight: var(--mittel); font-size: 0.9375rem; display: grid; place-items: center; }
 .werkzeuge button:disabled { opacity: 0.4; }
 .blatt > .zeile:not(:first-of-type) { border-top: 0; }
+
+/* ---------- Analyse ---------- */
+.block { display: block; }
+.marke { display: inline-flex; align-items: center; gap: var(--a1); font-weight: var(--mittel); font-variant-numeric: tabular-nums; color: var(--stabil); }
+.marke .symbol { flex: none; stroke-width: 3; }
+.marke.besser { color: var(--besser); }
+.marke.schlechter { color: var(--schlechter); }
+.liste dt > .klein { display: block; }
+.unterzeile { margin: calc(var(--a2) * -1) var(--a4) var(--a4); }
+.einzug { margin: calc(var(--a2) * -1) var(--a3) var(--a4); }
+.wahl.schieben { justify-content: flex-start; overflow-x: auto; position: relative; margin: 0 calc(var(--a3) * -1); padding: 2px var(--a3); scrollbar-width: none; }
+.wahl.schieben::-webkit-scrollbar { display: none; }
+.wahl.schieben button { flex: none; white-space: nowrap; }
+.rechts { display: flex; align-items: center; gap: var(--a2); flex: none; }
+.rechts > .symbol { color: var(--text-leise); }
+
+.figur { --s0: color-mix(in srgb, var(--text) 9%, transparent); --s1: color-mix(in srgb, var(--akzent) 32%, var(--flaeche)); --s2: color-mix(in srgb, var(--akzent) 64%, var(--flaeche)); --s3: var(--akzent); margin: var(--a3) 0 var(--a4); }
+.figur > div { display: flex; justify-content: center; gap: var(--a4); }
+.figur svg { height: 300px; max-width: 46%; }
+.umriss { fill: color-mix(in srgb, var(--text) 7%, var(--flaeche)); }
+.muskel { stroke: var(--flaeche); stroke-width: 1.2; }
+.s0 { fill: var(--s0); background: var(--s0); } .s1 { fill: var(--s1); background: var(--s1); }
+.s2 { fill: var(--s2); background: var(--s2); } .s3 { fill: var(--s3); background: var(--s3); }
+.figur .legende { justify-content: center; margin-top: var(--a3); }
+.figur .legende i { width: 14px; }
+
+.grosswert { font-size: var(--s-zahl); font-weight: var(--duenn); letter-spacing: -0.035em; line-height: 1.1; font-variant-numeric: tabular-nums; margin: var(--a2) 0; }
+.linie svg { display: block; width: 100%; color: var(--akzent); touch-action: pan-y; }
+.linie .kurve { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.linie circle { fill: currentColor; stroke: var(--flaeche); stroke-width: 2; }
+.linie circle.hohl { fill: var(--flaeche); stroke: var(--text-leise); }
+.linie .grundlinie, .linie .lot { stroke: var(--linie); stroke-width: 1.5; }
+.linie p { display: flex; justify-content: space-between; margin: var(--a1) 0 var(--a2); }
+
+.muskeln li { display: grid; grid-template-columns: 1fr 128px; align-items: end; gap: var(--a4); padding: var(--a3) 0; border-top: 1px solid var(--linie); }
+.muskeln li:first-child { border-top: 0; }
+.muskeln b, .muskeln li > span > span { display: block; line-height: 1.35; }
+.muskeln b { font-weight: var(--mittel); }
+.saeulen { display: flex; align-items: flex-end; gap: 4px; height: 48px; }
+.saeulen i { flex: 1; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--akzent) 45%, var(--flaeche)); }
+.saeulen i:last-child { background: var(--akzent); }
+.saeulen i.null { height: 2px; border-radius: 1px; background: var(--linie); }
+.karte > .saeulen { height: 84px; gap: var(--a2); margin: var(--a3) 0 var(--a2); }
+
+.skala { position: relative; margin: var(--a4) 0 var(--a2); }
+.stufenband { display: flex; gap: 2px; }
+.stufenband i { height: 12px; flex-basis: 0; background: color-mix(in srgb, var(--text) 14%, transparent); }
+.stufenband i:first-child { border-radius: 6px 0 0 6px; } .stufenband i:last-child { border-radius: 0 6px 6px 0; }
+.stufenband .hier { background: color-mix(in srgb, var(--akzent) 55%, var(--flaeche)); }
+.skala > b { position: absolute; top: -5px; width: 6px; height: 22px; margin-left: -3px; border-radius: 3px; background: var(--text); box-shadow: 0 0 0 2px var(--flaeche); }
+.skala p { position: relative; height: 1.6em; margin-top: var(--a2); font-variant-numeric: tabular-nums; }
+.skala p span { position: absolute; transform: translateX(-50%); }
+
+.balken { margin: var(--a3) 0; }
+.balken p { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.balken div { height: 12px; margin-top: var(--a1); border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--text) 14%, transparent); }
+.balken i { display: block; height: 100%; border-radius: 6px; background: var(--akzent); }
+
+.angaben .zeile { border-top: 1px solid var(--linie); }
+.angaben .zeile:first-child { border-top: 0; }
+.angabe { display: flex; align-items: center; gap: var(--a2); }
+.angabe input { width: 6.5em; min-height: var(--tipp); padding: 0 var(--a3); border: 0; border-radius: var(--r-klein); background: var(--akzent-weich); color: var(--text); font: inherit; text-align: right; font-variant-numeric: tabular-nums; }
+.angabe input::placeholder { color: var(--text-leise); }
+.angabe > .leise { width: 1.6em; }

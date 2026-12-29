@@ -101,3 +101,13 @@ export const GRUPPEN: [name: string, hauptmuskeln: string[]][] = [
   ['Brust, Schultern, Arme', ['Brust', 'Schultern', 'Bizeps', 'Trizeps']],
   ['Rumpf', ['Bauch', 'Seitlicher Rumpf']],
 ];
+
+/** Teilbereiche der Analyse. Eine Übung zählt dort, wo ihr Hauptmuskel liegt. */
+export const TEILBEREICHE = {
+  beine: { name: 'Beine', muskeln: ['Oberschenkel vorne', 'Beinrückseite', 'Gesäß', 'Waden'] },
+  ruecken: { name: 'Rücken', muskeln: ['Latissimus', 'Oberer Rücken', 'Unterer Rücken', 'Hintere Schulter'] },
+  brust: { name: 'Brust und Schultern', muskeln: ['Brust', 'Schultern'] },
+  arme: { name: 'Arme', muskeln: ['Bizeps', 'Trizeps'] },
+  rumpf: { name: 'Rumpf', muskeln: ['Bauch', 'Seitlicher Rumpf'] },
+} as const satisfies Record<string, { name: string; muskeln: readonly string[] }>;
+export type Teilbereich = keyof typeof TEILBEREICHE;

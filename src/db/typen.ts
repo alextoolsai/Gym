@@ -131,6 +131,10 @@ export interface EinstellungsWerte {
   jahreswechselEingerichtet: boolean;
   rueckenstartEingerichtet: boolean;
   einLaufEingerichtet: boolean;
+  groesseCm: number;
+  geburtsjahr: number;
+  /** Nur für die Vergleichstabellen von Bauchumfang und VO₂max. */
+  geschlecht: 'm' | 'w';
   stangeKg: number;
   kurzhantelSchrittKg: number;
   scheibe25: boolean;

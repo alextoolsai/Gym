@@ -15,7 +15,7 @@ import { Mehr } from './bereiche/Mehr';
 import { Plan } from './bereiche/Plan';
 import { Uebungen } from './bereiche/Uebungen';
 import type { Planeinheit } from './db/typen';
-import type { Aktionen, Bereich, Koerperbereich } from './bereiche/typen';
+import type { Aktionen, Analysebereich, Bereich } from './bereiche/typen';
 
 // Die 3D-Geräte laden erst mit dem Workout, damit die App schnell startet.
 const ladeWorkout = () => import('./bereiche/Workout');
@@ -26,7 +26,7 @@ const ausAdresse = (): Bereich => BEREICHE.find(([b]) => `#${b}` === location.ha
 
 export function App() {
   const [bereich, setzeBereich] = useState<Bereich>(ausAdresse);
-  const [koerper, setzeKoerper] = useState<Koerperbereich>('beine');
+  const [analyse, setzeAnalyse] = useState<Analysebereich>('ganz');
   const [offlineBereit, setzeOfflineBereit] = useState(false);
   const [workoutId, setzeWorkoutId] = useState<string>();
   const [einheitId, setzeEinheitId] = useState<string>();
@@ -82,10 +82,10 @@ export function App() {
           <aside className="karte hinweis"><p>Eine neue Version ist da.</p><button onClick={() => void updateServiceWorker(true)}>Aktualisieren</button></aside>
         )}
         <div className="bereich" key={bereich}>
-          {bereich === 'heute' && <Heute {...aktionen} heute={heute} zeigeAnalyse={(k) => { setzeKoerper(k); gehe('analyse'); }} />}
+          {bereich === 'heute' && <Heute {...aktionen} heute={heute} zeigeAnalyse={(k) => { setzeAnalyse(k); gehe('analyse'); }} />}
           {bereich === 'plan' && <Plan {...aktionen} heute={heute} />}
           {bereich === 'uebungen' && <Uebungen />}
-          {bereich === 'analyse' && <Analyse heute={heute} koerper={koerper} setzeKoerper={setzeKoerper} />}
+          {bereich === 'analyse' && <Analyse heute={heute} bereich={analyse} setzeBereich={setzeAnalyse} oeffneLauf={(lauf) => aktionen.trageLaufEin({ lauf })} />}
           {bereich === 'mehr' && <Mehr offlineBereit={offlineBereit} />}
         </div>
       </main>

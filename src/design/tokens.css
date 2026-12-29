@@ -25,7 +25,7 @@
 
   --a1: 4px; --a2: 8px; --a3: 12px; --a4: 16px; --a5: 24px; --a6: 32px; --a7: 48px;
   --r-klein: 14px; --r-karte: 34px; --r-rund: 999px;
-  --tipp: 44px; --knopf: 60px; --leiste: 64px; --buehne: clamp(128px, calc(100dvh - 550px), 250px);
+  --tipp: 44px; --knopf: 60px; --leiste: 64px; --buehne: clamp(128px, calc(100dvh - 550px), 250px); --wellen: clamp(204px, calc(100dvh - 490px), 300px);
 
   --schrift: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   --s-klein: 0.8125rem; --s-text: 1rem; --s-karte: 1.5rem; --s-titel: 2.0625rem; --s-zahl: 2.75rem;
