@@ -273,3 +273,28 @@ input[type="date"] { min-height: var(--tipp); border: 0; background: var(--akzen
 .textknopf.links { text-align: left; }
 .unterwegs { border-top: 0; margin-top: var(--a1); }
 .ohnegewicht b.lang { font-size: 6rem; }
+
+/* ---------- Planer, Ziele und Prognosen ---------- */
+.ziele { display: grid; gap: var(--a2); margin-top: var(--a4); }
+.ziele button { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); min-height: 60px; padding: var(--a2) var(--a4); border-radius: var(--r-klein); background: var(--taste); text-align: left; line-height: 1.3; }
+.ziele b, .ziele b + span { display: block; }
+.ziele b { font-weight: var(--mittel); }
+.ziele [aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); }
+.ziele [aria-pressed="true"] .leise { color: inherit; }
+.auswahlknoepfe.links { justify-content: flex-start; }
+.auswahlknoepfe.vier { display: grid; grid-template-columns: repeat(4, 1fr); }
+.auswahlknoepfe button:disabled { opacity: 0.4; }
+.tauschliste li { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); min-height: 52px; line-height: 1.3; }
+.tauschliste li > span > span { display: block; }
+.tauschliste button { min-height: var(--tipp); padding: 0 var(--a2); color: var(--akzent); font-weight: var(--mittel); }
+.ziel { display: grid; gap: 6px; width: 100%; }
+.ziel > span:first-child { display: flex; justify-content: space-between; gap: var(--a3); font-variant-numeric: tabular-nums; }
+.zielbalken { height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--text) 14%, transparent); }
+.zielbalken i { display: block; height: 100%; border-radius: 3px; background: var(--akzent); }
+.zeilenhoch { min-height: 1.5em; margin-bottom: var(--a2); }
+.planstand { margin: var(--a3) 0; }
+.planstand > div { border-top: 1px solid var(--linie); padding: 11px 0; }
+.planstand > div:first-child { border-top: 0; }
+.planstand dt { display: flex; justify-content: space-between; align-items: baseline; gap: var(--a3); font-weight: var(--mittel); }
+.planstand dd { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: var(--a2); margin-top: var(--a1); font-variant-numeric: tabular-nums; }
+.planstand i { display: block; font-style: normal; font-size: var(--s-klein); color: var(--text-leise); }

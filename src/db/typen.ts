@@ -43,6 +43,18 @@ export interface Ziel {
   zielwert?: number;
   zieldatum?: Datum;
   rang: 'haupt' | 'neben';
+  /** Ziel für eine einzelne Übung (art „uebung“). */
+  uebungId?: string;
+}
+
+/** Angaben, aus denen der Planer einen Plan baut. */
+export interface Planwunsch {
+  haupt: 'ruecken-beine' | 'ruecken' | 'beine' | 'oberkoerper' | 'muskelaufbau';
+  neben: ('laufleistung' | 'beweglichkeit' | 'schultern' | 'ausdauer' | 'muskelaufbau')[];
+  wochen: number;
+  krafttage: number[];
+  lauftage: number[];
+  minuten: number;
 }
 
 export interface Plan {
@@ -53,6 +65,8 @@ export interface Plan {
   krafttage: number[];
   lauftage: number[];
   leichtereWochen: number[];
+  /** Fehlt beim festen Startplan. */
+  wunsch?: Planwunsch;
 }
 
 export type AusfallGrund = 'krank' | 'verletzt' | 'beruflich' | 'zeit' | 'lust' | 'sonstiges';

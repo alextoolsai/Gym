@@ -17,6 +17,8 @@ export interface Aktionen {
   trageLaufEin: (v: { einheit?: Planeinheit; lauf?: Lauf; datum?: string }) => void;
   /** Einheit anpassen oder in der Woche ab `montag` eine eigene anlegen. */
   bearbeite: (v: { einheit?: Planeinheit; montag?: string }) => void;
+  /** Öffnet den Planer. */
+  erstellePlan: () => void;
   /** Ohne Einheit: Ausfall für einen Zeitraum. */
   trageAusfallEin: (einheit?: Planeinheit) => void;
 }

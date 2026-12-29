@@ -6,12 +6,14 @@ import { Symbol } from '../bausteine/Symbol';
 import { Tasten } from '../bausteine/Tasten';
 import { Zusammenfassung } from '../bausteine/Zusammenfassung';
 import { db } from '../db/db';
-import { aendereSatz, beendeWorkout, letzteSaetze, loescheSatz, loescheWorkout, saetzeVon, speichereSatz, type SatzWerte } from '../db/training';
+import { aendereSatz, beendeWorkout, loescheSatz, loescheWorkout, saetzeVon, speichereSatz, type SatzWerte } from '../db/training';
 import type { EinstellungsWerte, Satz, Uebung, UebungsVorgabe, Workout as WorkoutDaten } from '../db/typen';
 import { GeraeteBuehne } from '../geraete/GeraeteBuehne';
 import { liesZahl, tippeZahl, type Taste } from '../regeln/eingabe';
 import { gewichtsliste, naechsterIndex, naechsteStufe, passt, scheibenVorrat, stangenGewicht, zerlege } from '../regeln/gewichte';
 import { dauer, zahl } from '../regeln/text';
+import { empfehle, vorausgefuellt } from '../regeln/steigerung';
+import { sitzungenVon } from '../db/planer';
 import { bereichText, fuelleVor, satzText, vorgabeText } from '../regeln/training';
 import { istKraft } from '../regeln/uebungen';
 import { standardVorgabe, zeitSchritt } from '../regeln/planung';
@@ -226,7 +228,7 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
   const saetze = useLiveQuery(() => saetzeVon(db, id), [id]);
   const uebungen = useUebungen(), geraet = useEinstellungen();
   const vorgabe = w?.uebungen[w.position], uebungId = vorgabe?.uebungId;
-  const letztes = useLiveQuery(async () => (uebungId ? { uebungId, daten: await letzteSaetze(db, uebungId, id) } : undefined), [uebungId, id]);
+  const letztes = useLiveQuery(async () => (uebungId ? { uebungId, daten: (await sitzungenVon(db, uebungId)).filter((x) => x.workoutId !== id) } : undefined), [uebungId, id]);
   const [blatt, setzeBlatt] = useState<'info' | 'ende' | 'tausch'>();
   const [bearbeitet, setzeBearbeitet] = useState<Satz>();
   useWachbleiben();
@@ -261,7 +263,8 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
   const geheZu = (position: number) => { setzeBearbeitet(undefined); void db.workouts.update(id, { position }); };
   const beende = () => void beendeWorkout(db, id, new Date());
   const danach = w.uebungen[w.position + 1];
-  const damals = letztes?.uebungId === uebungId ? (letztes?.daten?.saetze ?? []) : undefined;
+  const damals = letztes?.uebungId === uebungId ? (letztes?.daten.at(-1)?.saetze ?? []) : undefined;
+  const rat = u && vorgabe && damals ? empfehle({ u, vorgabe, verlauf: letztes!.daten, heute: w.datum, leichter: w.leichtereWoche, geraet }) : undefined;
   const vergleich = damals?.[heute.length] ?? damals?.at(-1);
   const ziel = vorgabe && `${bereichText(vorgabe, u?.messart === 'sekunden')}${u?.messart === 'sekunden' ? '' : ' Wdh.'}`;
 
@@ -282,9 +285,9 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
           <button className="uebungskopf" onClick={() => setzeBlatt('info')}>
             <h1>{u.name}<Symbol name="info" /></h1>
             <p className="leise">{bearbeitet ? `Satz ${bearbeitet.nummer} ändern` : voll ? (heute.length === 1 ? 'Satz gespeichert' : `Alle ${heute.length} Sätze gespeichert`)
-              : <>Satz {heute.length + 1} von {vorgabe.saetze}, {vergleich ? `letztes Mal ${satzText(vergleich, u)}` : `Ziel ${ziel}`}</>}</p>
+              : <>Satz {heute.length + 1} von {vorgabe.saetze}, {rat ? rat.kurz(heute.length) : vergleich ? `letztes Mal ${satzText(vergleich, u)}` : `Ziel ${ziel}`}</>}</p>
           </button>
-          <UebungErfassen key={`${u.id}/${bearbeitet?.id ?? ''}`} workout={w} vorgabe={vorgabe} u={u} geraet={geraet} heute={heute} letztes={damals}
+          <UebungErfassen key={`${u.id}/${bearbeitet?.id ?? ''}`} workout={w} vorgabe={vorgabe} u={u} geraet={geraet} heute={heute} letztes={rat ? vorausgefuellt(rat, damals) : damals}
             naechsteName={danach && uebungen.get(danach.uebungId)?.name} weiter={() => { if (danach) geheZu(w.position + 1); else if (offen.length) setzeBlatt('ende'); else beende(); }}
             bearbeitet={bearbeitet} fertigBearbeitet={() => setzeBearbeitet(undefined)} />
         </>
@@ -292,6 +295,7 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
       {blatt === 'info' && u && vorgabe && (
         <Blatt titel={u.name} schliesse={() => setzeBlatt(undefined)}>
           <p className="leise">Ziel: {ziel}{u.jeSeite ? ' je Seite' : ''}{istKraft(u) && u.messart !== 'sekunden' ? ', am Ende noch 1–3 in Reserve' : ''}.</p>
+          {rat && <p className="absatz">{rat.grund}</p>}
           {heute.length > 0 && (
             <ul className="saetze">
               {heute.map((s) => (

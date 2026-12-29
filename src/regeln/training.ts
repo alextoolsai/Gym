@@ -29,7 +29,7 @@ export function schlageVor({ einheiten, erledigt, heute, heuteTrainiert }: {
     if (zusatz) return { art: 'optional', einheit: zusatz, grund: 'Heute frei. Diese Einheit ist ein Zusatz, wenn du Lust hast.' };
   }
   const naechste = offen.find((e) => e.datum > heute && !e.optional);
-  if (!naechste) return { art: 'ende', grund: 'Dein Plan ist geschafft.' };
+  if (!naechste) return { art: 'ende', grund: 'Dein Plan ist zu Ende.' };
   const wann = naechste.datum === plusTage(heute, 1) ? 'morgen' : `am ${tagName(naechste.datum)}`;
   return { art: 'naechste', einheit: naechste, grund: `${heuteTrainiert ? 'Für heute erledigt.' : 'Heute ist frei.'} Als Nächstes ${wann}.` };
 }

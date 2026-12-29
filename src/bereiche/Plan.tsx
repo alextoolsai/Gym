@@ -6,19 +6,20 @@ import { db } from '../db/db';
 import { nimmPlanZurueck } from '../db/training';
 import { LAUFNAME } from '../daten/plan';
 import { montagVon, plusTage, TAGE, tageZwischen, tagKurz } from '../regeln/datum';
+import { planAm, planEnde } from '../regeln/prognose';
 import { dauer, zahl } from '../regeln/text';
 import { GRUENDE } from '../regeln/treue';
 import { laufText } from '../regeln/training';
 import { PlanStart } from './PlanStart';
 import type { Aktionen } from './typen';
 
-export function Plan({ heute, zeigeEinheit, trageLaufEin, trageAusfallEin, bearbeite }: Aktionen & { heute: string }) {
+export function Plan({ heute, zeigeEinheit, trageLaufEin, trageAusfallEin, bearbeite, ...aktionen }: Aktionen & { heute: string }) {
   const stand = usePlan(), uebungen = useUebungen();
   const [versatz, setzeVersatz] = useState(0);
   const montag = plusTage(montagVon(heute), versatz * 7);
   const laeufe = useLiveQuery(() => db.laeufe.where('datum').between(montag, plusTage(montag, 6), true, true).toArray(), [montag]);
   if (!stand || !uebungen || !laeufe) return null;
-  const { plan, einheiten, erledigt } = stand;
+  const { einheiten, erledigt } = stand, plan = planAm(stand.plaene, plusTage(montag, 6));
   const woche = plan ? tageZwischen(plan.startdatum, montag) / 7 + 1 : 0;
   const imPlan = plan && woche >= 1 && woche <= plan.laufzeitWochen;
   const tage = TAGE.map((name, i) => {
@@ -34,8 +35,9 @@ export function Plan({ heute, zeigeEinheit, trageLaufEin, trageAusfallEin, bearb
           <p className="leise">{tagKurz(montag)} bis {tagKurz(plusTage(montag, 6))}{imPlan && plan.leichtereWochen.includes(woche) ? ', leichter' : ''}</p></div>
         <button className="rund" aria-label="Nächste Woche" onClick={() => setzeVersatz(versatz + 1)}><Symbol name="vor" /></button>
       </div>
-      {!plan && <PlanStart heute={heute} />}
-      {(plan || !leer) && (
+      {!plan && <PlanStart heute={heute} erstelle={() => aktionen.erstellePlan()} />}
+      {plan && !imPlan && planEnde(plan) < montag && leer && <section className="karte"><h2>Kein Plan für diese Woche</h2><p className="leise">Dein letzter Plan endet am {tagKurz(planEnde(plan))}.</p><button className="knopf" onClick={() => aktionen.erstellePlan()}>Nächsten Plan erstellen</button></section>}
+      {plan && !imPlan && planEnde(plan) < montag && leer ? null : (plan || !leer) && (
         <section className="karte eng">
           {leer && <p className="leise leer">In dieser Woche liegt nichts an.</p>}
           <ul className="tage">
@@ -65,7 +67,8 @@ export function Plan({ heute, zeigeEinheit, trageLaufEin, trageAusfallEin, bearb
       {imPlan && plusTage(montag, 6) >= heute && <button className="textknopf" onClick={() => bearbeite({ montag })}>Eigene Einheit anlegen</button>}
       <button className="textknopf" onClick={() => trageLaufEin({})}>Anderen Lauf eintragen</button>
       {plan && <button className="textknopf" onClick={() => trageAusfallEin()}>Mehrere Tage fallen aus</button>}
-      {plan && !einheiten.some((e) => erledigt.has(e.id) || e.ausfall || e.vorlage) && (
+      {plan && <button className="textknopf" onClick={() => aktionen.erstellePlan()}>Neuen Plan erstellen</button>}
+      {plan && stand.plaene.length === 1 && !plan.wunsch && !einheiten.some((e) => erledigt.has(e.id) || e.ausfall || e.vorlage) && (
         <button className="textknopf" onClick={() => void nimmPlanZurueck(db, plan.id).then(() => setzeVersatz(0))}>Startdatum ändern</button>
       )}
     </>

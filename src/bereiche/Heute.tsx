@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useAnalyse } from '../bausteine/analyse';
+import { useAnalyse, type AnalyseDaten } from '../bausteine/analyse';
 import { Marke, prozentText } from '../bausteine/Diagramme';
 import type { Urteil } from '../regeln/analyse';
 import { laufUrteil } from '../regeln/ausdauer';
@@ -16,10 +16,11 @@ import { geschaetzteMinuten, laufHinweis, laufText, schlageVor } from '../regeln
 import { Unterwegs } from '../bausteine/Unterwegs';
 import { fuerUnterwegs } from '../regeln/uebungen';
 import { PlanStart } from './PlanStart';
+import { Planstand } from './Ziele';
 import { begruendung, urteilstitel } from './Analyse';
 import type { Aktionen, Analysebereich } from './typen';
 
-function Einheit({ heute, starte, setzeFort, zeigeEinheit }: Aktionen & { heute: string }) {
+function Einheit({ heute, daten, starte, setzeFort, zeigeEinheit, erstellePlan }: Aktionen & { heute: string; daten: AnalyseDaten }) {
   const stand = usePlan(), uebungen = useUebungen(), unterwegs = useEinstellungen()?.unterwegs;
   const lage = useLiveQuery(async () => {
     const offen = await laufendesWorkout(db);
@@ -40,9 +41,13 @@ function Einheit({ heute, starte, setzeFort, zeigeEinheit }: Aktionen & { heute:
       </section>
     );
   }
-  if (!stand.plan) return <PlanStart heute={heute} />;
+  if (!stand.plan) return <PlanStart heute={heute} erstelle={erstellePlan} />;
   const v = schlageVor({ ...stand, heute, heuteTrainiert: lage.heuteTrainiert }), e = v.einheit;
-  if (!e) return <section className="karte"><h2>{v.grund}</h2><p className="leise">Zwölf Wochen liegen hinter dir. Deine Daten bleiben gespeichert.</p></section>;
+  if (!e) return (
+    <section className="karte"><h2>{v.grund}</h2><p className="leise">{stand.plan.laufzeitWochen} Wochen liegen hinter dir.</p>
+      <Planstand plan={stand.plan} daten={daten} heute={heute} />
+      <button className="knopf" onClick={erstellePlan}>Nächsten Plan erstellen</button></section>
+  );
   const spaeter = v.art === 'naechste';
   return (
     <section className="karte">
@@ -99,7 +104,7 @@ export function Heute({ zeigeAnalyse, ...aktionen }: Aktionen & { heute: string;
           {zeilen.map((z) => <li key={z.name}><button onClick={() => zeigeAnalyse(z.k)}><b>{z.name}</b><span className="leise">{z.text}</span></button></li>)}
         </ul>
       </section>
-      <Einheit {...aktionen} />
+      <Einheit {...aktionen} daten={daten} />
     </>
   );
 }

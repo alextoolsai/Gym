@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, VORGABEN } from '../db/db';
-import { aktiverPlan, erledigteEinheiten, laufendesWorkout, planeinheiten } from '../db/training';
+import { erledigteEinheiten, laufendesWorkout } from '../db/training';
 import type { EinstellungsWerte } from '../db/typen';
 import { tagVon } from '../regeln/datum';
+import { planAm } from '../regeln/prognose';
 
 /** Heutiger Tag. Springt auch dann um, wenn die App über Nacht offen blieb. */
 export function useHeute(): string {
@@ -21,7 +22,8 @@ export const useEinstellungen = () => useLiveQuery(async () => {
   const e = Object.fromEntries((await db.einstellungen.toArray()).map((z) => [z.id, z.wert])) as Partial<EinstellungsWerte>;
   return { ...VORGABEN, ...e };
 });
+/** Einheiten aller Pläne, damit Trainingstreue und alte Wochen auch nach einem Planwechsel stehen bleiben. */
 export const usePlan = () => useLiveQuery(async () => {
-  const plan = await aktiverPlan(db);
-  return { plan, einheiten: plan ? await planeinheiten(db, plan.id) : [], erledigt: await erledigteEinheiten(db), laeuft: !!(await laufendesWorkout(db)) };
+  const plaene = await db.plaene.toArray(), plan = planAm(plaene, tagVon(new Date()));
+  return { plan, plaene, einheiten: (await db.planeinheiten.toArray()).sort((a, b) => a.datum.localeCompare(b.datum)), erledigt: await erledigteEinheiten(db), laeuft: !!(await laufendesWorkout(db)) };
 });

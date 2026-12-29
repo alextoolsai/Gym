@@ -7,6 +7,7 @@ import { aendereEinheit, legeEinheitAn, streicheAbJetzt } from '../db/planung';
 import type { Planeinheit, Uebung, UebungsVorgabe } from '../db/typen';
 import { montagVon, plusTage, TAGE, tagKurz, wochentag } from '../regeln/datum';
 import { aendereVorgabe, beinHinweis, GRENZEN, standardVorgabe, vorlageVon, type Feld } from '../regeln/planung';
+import { planAm } from '../regeln/prognose';
 import { zahl, zeitText } from '../regeln/text';
 import { geschaetzteMinuten, vorgabeText } from '../regeln/training';
 import { Uebungswahl } from './Uebungswahl';
@@ -61,7 +62,7 @@ export function Bearbeiten({ einheit: e, montag: woche, heute, schliesse }: { ei
   const [frage, setzeFrage] = useState<'verwerfen' | 'streichen'>();
   const [fehler, setzeFehler] = useState(false);
   if (!stand?.plan || !uebungen) return null;
-  const plan = stand.plan, datum = plusTage(montag, tag);
+  const datum = plusTage(montag, tag), plan = planAm(stand.plaene, datum)!;
 
   const geaendert = titel !== (e?.titel ?? '') || tag !== ersterTag || optional !== (e?.optional ?? false) || km !== (e?.lauf?.km ?? 0)
     || JSON.stringify(liste) !== JSON.stringify(e?.uebungen ?? []);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAnalyse, type AnalyseDaten } from '../bausteine/analyse';
+import { usePlan } from '../bausteine/daten';
 import { Marke, prozentText, Wochensaeulen } from '../bausteine/Diagramme';
 import { Figur } from '../bausteine/Figur';
 import { Symbol } from '../bausteine/Symbol';
@@ -7,13 +8,15 @@ import { TEILBEREICHE, ZUSATZMUSKELN, type Teilbereich } from '../daten/uebungen
 import type { Lauf, Uebung } from '../db/typen';
 import { bereichsurteil, letzteWochen, saetzeJeMuskel, type Bereichsurteil, type Lage } from '../regeln/analyse';
 import { laufUrteil } from '../regeln/ausdauer';
-import { plusTage } from '../regeln/datum';
+import { plusTage, tageZwischen, tagKurz } from '../regeln/datum';
+import { planEnde } from '../regeln/prognose';
 import { SCHWELLEN } from '../regeln/schwellen';
 import { zahl } from '../regeln/text';
 import { Ausdauer } from './Ausdauer';
 import { Koerperwerte } from './Koerperwerte';
 import { Trainingstreue } from './Trainingstreue';
 import { ANALYSEBEREICHE, type Analysebereich } from './typen';
+import { Planstand, Zielkarte } from './Ziele';
 import { UebungsVerlauf } from './UebungsVerlauf';
 
 const NOETIG = SCHWELLEN.einheitenJeVergleich * 2;
@@ -34,7 +37,10 @@ export function begruendung(b: Bereichsurteil, ganz = false): string {
 }
 
 function Ganz({ daten, heute, waehle }: { daten: AnalyseDaten; heute: string; waehle: (k: Analysebereich) => void }) {
-  const lauf = laufUrteil(daten.laeufe, heute);
+  const lauf = laufUrteil(daten.laeufe, heute), stand = usePlan(), plan = stand?.plan;
+  // In den ersten vier Wochen eines neuen Plans bleibt das Ergebnis des vorigen sichtbar.
+  const voriger = plan && tageZwischen(plan.startdatum, heute) < 28 ? stand?.plaene.find((p) => plusTage(planEnde(p), 1) === plan.startdatum && p.startdatum <= heute) : undefined;
+  const [offen, setzeOffen] = useState<Uebung>();
   return (
     <>
       <h1 className="titel mitte">{urteilstitel(daten.ganz)}</h1>
@@ -50,8 +56,12 @@ function Ganz({ daten, heute, waehle }: { daten: AnalyseDaten; heute: string; wa
           <li><button className="eintrag" onClick={() => waehle('ausdauer')}><b>Ausdauer</b><span className="rechts">{lauf ? <Marke urteil={lauf.urteil} text={prozentText(lauf.prozent)} /> : <span className="leise klein">{daten.laeufe.length === 1 ? '1 Lauf' : `${daten.laeufe.length} Läufe`}</span>}<Symbol name="vor" /></span></button></li>
         </ul>
       </section>
+      <Zielkarte daten={daten} heute={heute} oeffne={setzeOffen} />
+      {plan && plan.startdatum <= heute && <section className="karte"><h2>Dein Plan bis {tagKurz(planEnde(plan))}</h2><Planstand plan={plan} daten={daten} heute={heute} /></section>}
+      {voriger && plan && plan.startdatum <= heute && <section className="karte"><h2>Ergebnis des letzten Plans</h2><Planstand plan={voriger} daten={daten} heute={heute} /></section>}
       <Trainingstreue heute={heute} />
       <Koerperwerte messwerte={daten.messwerte} heute={heute} />
+      {offen && <UebungsVerlauf u={offen} daten={daten} heute={heute} schliesse={() => setzeOffen(undefined)} />}
     </>
   );
 }

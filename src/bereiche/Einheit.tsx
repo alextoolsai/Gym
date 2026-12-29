@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useAnalyse } from '../bausteine/analyse';
 import { Blatt } from '../bausteine/Blatt';
 import { useEinstellungen, useUebungen } from '../bausteine/daten';
 import { Loeschen } from '../bausteine/Loeschen';
@@ -11,12 +12,14 @@ import { laufendesWorkout, loescheWorkout, nimmAusfallZurueck, verschiebe } from
 import { montagVon, plusTage, TAGE, tagKurz, tagName } from '../regeln/datum';
 import { dauer, zahl } from '../regeln/text';
 import { GRUENDE } from '../regeln/treue';
+import { empfehle } from '../regeln/steigerung';
 import { laufHinweis, laufText, vorgabeText } from '../regeln/training';
+import type { UebungsVorgabe } from '../db/typen';
 import type { Aktionen } from './typen';
 
 /** Details zu einer Planeinheit: Inhalt, Tag wechseln, starten oder Ergebnis ansehen. */
 export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin, trageAusfallEin, bearbeite, heute }: Aktionen & { id: string; heute: string; schliesse: () => void }) {
-  const uebungen = useUebungen(), unterwegs = useEinstellungen()?.unterwegs;
+  const uebungen = useUebungen(), geraet = useEinstellungen(), unterwegs = geraet?.unterwegs, daten = useAnalyse(heute);
   const d = useLiveQuery(async () => ({
     e: await db.planeinheiten.get(id),
     workout: (await db.workouts.where('planeinheitId').equals(id).toArray()).find((w) => w.status === 'abgeschlossen'),
@@ -27,6 +30,13 @@ export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin, trageA
   const { e, workout, lauf, offen } = d;
   if (!e) return null;
   const montag = montagVon(e.datum);
+  // Gewicht fürs nächste Mal, sobald die Übung schon einmal dran war.
+  const vorschlag = (v: UebungsVorgabe) => {
+    const u = uebungen.get(v.uebungId), verlauf = daten?.sitzungen.get(v.uebungId);
+    const r = u?.messart === 'gewicht' && verlauf && geraet ? empfehle({ u, vorgabe: v, verlauf, heute: e.datum < heute ? heute : e.datum, leichter: e.leichter, geraet }) : undefined;
+    const kg = r?.saetze[0]?.gewichtKg;
+    return kg === undefined ? null : <span className="leise klein block">{zahl(kg)} kg{u?.hilfsgewicht ? ' Hilfe' : ''}{r!.art === 'steigern' ? ', gesteigert' : r!.art === 'senken' || r!.art === 'pause' ? ', leichter' : ''}</span>;
+  };
 
   if (workout) return (
     <Blatt titel={e.titel} schliesse={schliesse}>
@@ -56,7 +66,7 @@ export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin, trageA
       {e.lauf ? (
         <div className="absatz"><p className="gross">{laufText(e.lauf)}</p>{laufHinweis(e.lauf) && <p className="leise">{laufHinweis(e.lauf)}</p>}</div>
       ) : (
-        <dl className="liste">{(unterwegs ? fuerUnterwegs(e.uebungen, uebungen) : e.uebungen).map((v) => <div key={v.uebungId}><dt>{uebungen.get(v.uebungId)?.name}</dt><dd>{vorgabeText(v, uebungen.get(v.uebungId))}</dd></div>)}</dl>
+        <dl className="liste">{(unterwegs ? fuerUnterwegs(e.uebungen, uebungen) : e.uebungen).map((v) => <div key={v.uebungId}><dt>{uebungen.get(v.uebungId)?.name}{vorschlag(v)}</dt><dd>{vorgabeText(v, uebungen.get(v.uebungId))}</dd></div>)}</dl>
       )}
       {!e.lauf && <Unterwegs />}
       <h3>Anderer Tag</h3>

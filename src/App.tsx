@@ -13,6 +13,7 @@ import { Heute } from './bereiche/Heute';
 import { LaufEingabe } from './bereiche/LaufEingabe';
 import { Mehr } from './bereiche/Mehr';
 import { Plan } from './bereiche/Plan';
+import { Planer } from './bereiche/Planer';
 import { Uebungen } from './bereiche/Uebungen';
 import type { Planeinheit } from './db/typen';
 import type { Aktionen, Analysebereich, Bereich } from './bereiche/typen';
@@ -33,6 +34,7 @@ export function App() {
   const [laufEingabe, setzeLaufEingabe] = useState<Parameters<Aktionen['trageLaufEin']>[0]>();
   const [ausfall, setzeAusfall] = useState<{ einheit?: Planeinheit }>();
   const [bearbeitung, setzeBearbeitung] = useState<Parameters<Aktionen['bearbeite']>[0]>();
+  const [planer, setzePlaner] = useState(false);
   const [bereit, setzeBereit] = useState(false);
   const heute = useHeute();
   const inhalt = useRef<HTMLElement>(null);
@@ -71,6 +73,7 @@ export function App() {
     zeigeEinheit: setzeEinheitId,
     trageLaufEin: (v) => { setzeEinheitId(undefined); setzeLaufEingabe(v); },
     bearbeite: (v) => { setzeEinheitId(undefined); setzeBearbeitung(v); },
+    erstellePlan: () => setzePlaner(true),
     trageAusfallEin: (einheit) => { setzeEinheitId(undefined); setzeAusfall(einheit ? { einheit } : {}); },
   };
 
@@ -97,7 +100,8 @@ export function App() {
       {einheitId && <Einheit {...aktionen} heute={heute} key={einheitId} id={einheitId} schliesse={() => setzeEinheitId(undefined)} />}
       {ausfall && <AusfallBlatt {...ausfall} heute={heute} schliesse={() => setzeAusfall(undefined)} />}
       {bearbeitung && <Bearbeiten {...bearbeitung} heute={heute} schliesse={() => setzeBearbeitung(undefined)} />}
-      {bereit && !bearbeitung && !einheitId && !laufEingabe && !ausfall && <Pflichtabfrage {...aktionen} heute={heute} />}
+      {planer && <Planer heute={heute} schliesse={() => setzePlaner(false)} />}
+      {bereit && !planer && !bearbeitung && !einheitId && !laufEingabe && !ausfall && <Pflichtabfrage {...aktionen} heute={heute} />}
       {laufEingabe && <LaufEingabe {...laufEingabe} heute={heute} schliesse={() => setzeLaufEingabe(undefined)} />}
     </>
   );

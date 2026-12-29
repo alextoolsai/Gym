@@ -11,10 +11,10 @@ import { useUebungen } from './daten';
 export function useAnalyse(heute: string) {
   const uebungen = useUebungen();
   const roh = useLiveQuery(async () => {
-    const [workouts, saetze, laeufe, messwerte] = await Promise.all([
-      db.workouts.toArray(), db.saetze.toArray(), db.laeufe.orderBy('datum').toArray(), db.messwerte.where('art').anyOf('gewicht', 'bauch').sortBy('datum'),
+    const [workouts, saetze, laeufe, messwerte, ziele] = await Promise.all([
+      db.workouts.toArray(), db.saetze.toArray(), db.laeufe.orderBy('datum').toArray(), db.messwerte.where('art').anyOf('gewicht', 'bauch').sortBy('datum'), db.ziele.toArray(),
     ]);
-    return { workouts, saetze, laeufe, messwerte };
+    return { workouts, saetze, laeufe, messwerte, ziele };
   });
   return useMemo(() => {
     if (!uebungen || !roh) return undefined;

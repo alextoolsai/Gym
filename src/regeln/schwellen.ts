@@ -45,6 +45,19 @@ export const SCHWELLEN = {
   schwersterBlockKg: 300,
   /** Ab so vielen fälligen Einheiten zeigt die Trainingstreue eine Prozentzahl. */
   einheitenFuerTreue: 4,
+  /** Steigerung im Training: Schritte in kg, Senkung in Prozent, Pause in Tagen. */
+  steigerung: { schrittKg: 2.5, beineKg: 5, senkenProzent: 7.5, pauseTage: 14, pauseProzent: 10 },
+  /** So lange stabil, bis die App eine Änderung vorschlägt. */
+  stabilTage: 28,
+  /**
+   * Prognose: Trendlinie über so viele Tage, frühestens ab so vielen Einheiten und Tagen, höchstens so weit voraus.
+   * Die Unsicherheit ist ein Anteil des Zuwachses: mindestens so groß wird sie angezeigt, darüber gibt es kein Datum.
+   */
+  prognose: { fensterTage: 56, einheiten: 6, mindestTage: 28, horizontTage: 182, mindestUnsicherheit: 0.2, hoechsteUnsicherheit: 0.5 },
+  /** Planer: jede wievielte Woche leichter ist, Mindestzahl an Übungen und Aufbau der Läufe. */
+  leichtereWocheAlle: 4,
+  uebungenJeEinheit: 3,
+  laufplan: { startKm: 3, schrittKm: 0.5, leichterAnteil: 0.75, hoechstensKm: 10, tempoAbWoche: 5 },
   /** Ab so vielen Sätzen für Oberschenkel und Gesäß gilt eine Einheit als schwer für die Beine. */
   saetzeSchwereBeine: 6,
   /** Außerhalb dieses Tempos (Sek. pro km) fragt die Laufeingabe nach. */

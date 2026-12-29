@@ -6,7 +6,8 @@ import { Symbol } from '../bausteine/Symbol';
 import { AUSGANGSLAUF, LAUFNAME, LAUFPLAN } from '../daten/plan';
 import type { Lauf } from '../db/typen';
 import { letzteWochen } from '../regeln/analyse';
-import { besteVo2, bewegung, laufUrteil, vo2Einstufung, VO2_STUFEN, vo2max } from '../regeln/ausdauer';
+import { besteVo2, bewegung, laufUrteil, riegel, vo2Einstufung, VO2_STUFEN, vo2max } from '../regeln/ausdauer';
+import { letzterTest } from '../regeln/planer';
 import { plusTage, tagKurz } from '../regeln/datum';
 import { SCHWELLEN } from '../regeln/schwellen';
 import { dauer, zahl } from '../regeln/text';
@@ -27,6 +28,7 @@ export function Ausdauer({ daten, heute, oeffneLauf }: { daten: AnalyseDaten; he
   const geraete = [...daten.sitzungen].flatMap(([id, l]) => (daten.uebungen.get(id)?.art === 'ausdauer' ? l.map((x) => ({ datum: x.datum, sek: x.saetze.reduce((a, s) => a + (s.sekunden ?? 0), 0) })) : []));
   const b = bewegung(laeufe, workouts.filter((w) => mitKraft.has(w.id)), heute, geraete);
   const km = letzteWochen(heute, 8).map((mo) => laeufe.filter((l) => l.datum >= mo && l.datum <= plusTage(mo, 6)).reduce((a, l) => a + l.distanzKm, 0));
+  const test = letzterTest(laeufe, heute), basis = test ? { km: test.distanzKm, sek: test.dauerSek } : AUSGANGSLAUF;
   const locker = letzter && (letzter.typ === 'locker' || letzter.typ === 'lang');
   return (
     <>
@@ -47,6 +49,11 @@ export function Ausdauer({ daten, heute, oeffneLauf }: { daten: AnalyseDaten; he
             ))}</ul>
           </>
         ) : <p className="leise">Nach deinem ersten Lauf siehst du hier Strecke, Zeit und ob das Tempo zu deinem Ziel passt.</p>}
+      </section>
+      <section className="karte">
+        <h2>Mögliche Zeiten</h2>
+        <dl className="liste">{([[5, '5 km'], [10, '10 km'], [21.0975, 'Halbmarathon']] as const).map(([strecke, name]) => <div key={name}><dt>{name}</dt><dd>rund {dauer(Math.round(riegel(basis.sek, basis.km, strecke) / 10) * 10)}</dd></div>)}</dl>
+        <p className="leise klein">{test ? `Umgerechnet aus deinem Testlauf vom ${tagKurz(test.datum)}, ${zahl(test.distanzKm)} km in ${dauer(test.dauerSek)}.` : `Umgerechnet aus deinem Halbmarathon in ${dauer(AUSGANGSLAUF.sek)}, das ist kein aktueller Stand. Ein Testlauf ersetzt ihn.`} Gilt nur, wenn du für die Strecke auch trainiert hast.</p>
       </section>
       <section className="karte">
         <h2>Geschätzte VO₂max</h2>
