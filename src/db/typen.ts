@@ -55,6 +55,9 @@ export interface Plan {
   leichtereWochen: number[];
 }
 
+export type AusfallGrund = 'krank' | 'verletzt' | 'beruflich' | 'zeit' | 'lust' | 'sonstiges';
+export interface Ausfall { grund: AusfallGrund; notiz?: string; eingetragenAm: Zeitpunkt }
+
 export interface Planeinheit {
   id: string;
   planId: string;
@@ -68,6 +71,8 @@ export interface Planeinheit {
   optional: boolean;
   leichter: boolean;
   lauf?: LaufVorgabe;
+  /** Fällt aus. Ein Grund ist immer Pflicht. */
+  ausfall?: Ausfall;
 }
 
 export interface Workout {
@@ -122,6 +127,8 @@ export interface Messwert {
 export interface EinstellungsWerte {
   /** Einmalige Umstellung zum Jahreswechsel 2026/27 ist erledigt. */
   jahreswechselEingerichtet: boolean;
+  rueckenstartEingerichtet: boolean;
+  einLaufEingerichtet: boolean;
   stangeKg: number;
   kurzhantelSchrittKg: number;
   scheibe25: boolean;

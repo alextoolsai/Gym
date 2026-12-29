@@ -4,7 +4,7 @@ import { GymDatenbank } from './db';
 import { erstelleSicherung, leseSicherung, spieleEin } from './sicherung';
 import {
   aendereSatz, aktiverPlan, beendeWorkout, erledigteEinheiten, laufendesWorkout, legeUebungenAn, letzteSaetze, loescheSatz, loescheWorkout,
-  nimmPlanZurueck, planeinheiten, saetzeVon, speichereLauf, speichereSatz, startePlan, starteWorkout, verschiebe,
+  nimmAusfallZurueck, nimmPlanZurueck, planeinheiten, saetzeVon, speichereLauf, speichereSatz, startePlan, starteWorkout, trageAusfallEin, verschiebe,
 } from './training';
 
 let db: GymDatenbank;
@@ -55,11 +55,11 @@ it('ändert und löscht einzelne Sätze', async () => {
 
 it('verschiebt Einheiten und tauscht belegte Tage', async () => {
   const [di, mi] = await alle();
-  await verschiebe(db, di!.id, '2027-01-02');
+  await verschiebe(db, di!.id, '2027-01-02', '2026-12-29');
   expect((await db.planeinheiten.get(di!.id))!.datum).toBe('2027-01-02');
-  await verschiebe(db, di!.id, mi!.datum);
+  await verschiebe(db, di!.id, mi!.datum, '2026-12-29');
   expect((await db.planeinheiten.get(mi!.id))!.datum).toBe('2027-01-02');
-  await verschiebe(db, di!.id, '2027-01-05');
+  await verschiebe(db, di!.id, '2027-01-05', '2026-12-29');
   expect((await db.planeinheiten.get(di!.id))!.datum).toBe(mi!.datum);
 });
 
@@ -82,4 +82,27 @@ it('sichert Plan, Workout und Sätze vollständig', async () => {
   await loescheWorkout(db, id);
   await spieleEin(db, leseSicherung(datei));
   expect([await db.workouts.toArray(), await db.saetze.toArray(), await db.planeinheiten.toArray()]).toEqual(vorher);
+});
+
+it('holt Verpasstes in der laufenden Woche nach, ohne anderes zu verdrängen', async () => {
+  const di = (await alle())[0]!, ziel = (await alle()).find((e) => e.datum === '2027-01-04')!;
+  await verschiebe(db, di.id, '2026-12-30', '2027-01-04');
+  expect((await db.planeinheiten.get(di.id))!.datum).toBe('2026-12-29');
+  await verschiebe(db, di.id, '2027-01-04', '2027-01-04');
+  expect((await db.planeinheiten.get(di.id))!.datum).toBe('2027-01-04');
+  expect((await db.planeinheiten.get(ziel.id))!.datum).toBe('2027-01-04');
+});
+
+it('trägt Ausfälle nur mit Grund ein, schützt Erledigtes und sichert den Grund mit', async () => {
+  const [a, b, c] = await alle();
+  await expect(trageAusfallEin(db, [a!.id], 'sonstiges', '  ', DI)).rejects.toThrow();
+  const w = await starteWorkout(db, a!, DI);
+  await beendeWorkout(db, w, DI);
+  await trageAusfallEin(db, [a!.id, b!.id, c!.id], 'krank', ' Grippe ', DI);
+  expect((await alle()).slice(0, 3).map((e) => e.ausfall?.notiz)).toEqual([undefined, 'Grippe', 'Grippe']);
+  await loescheWorkout(db, w);
+  expect(await nimmPlanZurueck(db, (await aktiverPlan(db))!.id)).toBe(false);
+  await spieleEin(db, leseSicherung(JSON.stringify(await erstelleSicherung(db, DI))));
+  await nimmAusfallZurueck(db, b!.id);
+  expect((await alle()).slice(0, 3).map((e) => e.ausfall?.grund)).toEqual([undefined, undefined, 'krank']);
 });

@@ -11,5 +11,7 @@ export interface Aktionen {
   starte: (e: Planeinheit) => void;
   setzeFort: (workoutId: string) => void;
   zeigeEinheit: (id: string) => void;
-  trageLaufEin: (v: { einheit?: Planeinheit; lauf?: Lauf }) => void;
+  trageLaufEin: (v: { einheit?: Planeinheit; lauf?: Lauf; datum?: string }) => void;
+  /** Ohne Einheit: Ausfall für einen Zeitraum. */
+  trageAusfallEin: (einheit?: Planeinheit) => void;
 }

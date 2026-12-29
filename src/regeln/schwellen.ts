@@ -11,6 +11,8 @@ export const SCHWELLEN = {
   /** Schwerstes Gewicht, das Hantelrack und Gewichtsblock anbieten. Von Hand geht mehr. */
   schwersteKurzhantelKg: 50,
   schwersterBlockKg: 300,
+  /** Ab so vielen fälligen Einheiten zeigt die Trainingstreue eine Prozentzahl. */
+  einheitenFuerTreue: 4,
   /** Außerhalb dieses Tempos (Sek. pro km) fragt die Laufeingabe nach. */
   tempoPlausibelSek: [150, 900],
 } as const;

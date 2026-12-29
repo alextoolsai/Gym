@@ -14,6 +14,7 @@ const PFADE = {
   vor: 'M9 5l7 7-7 7',
   info: 'M12 11v5.5M12 7.500h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
   weg: 'M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7zM12 9.500l5 5M17 9.500l-5 5',
+  pause: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.500 12h7',
 } as const;
 export type SymbolName = keyof typeof PFADE;
 

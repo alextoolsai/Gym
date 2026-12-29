@@ -1,4 +1,4 @@
-import { BEINE_SCHWER, KRAFT, erzeugePlan } from '../daten/plan';
+import { BEINE_SCHWER, KRAFT, LAUFTAG, erzeugePlan } from '../daten/plan';
 import { plusTage, tagVon, tageZwischen } from '../regeln/datum';
 import type { GymDatenbank } from './db';
 import { aktiverPlan } from './training';
@@ -43,5 +43,45 @@ export async function richteJahreswechselEin(db: GymDatenbank, jetzt: Date): Pro
       ...einheiten.filter((e) => betroffen(e) && !benutzt.has(e.id)),
     ]);
     await db.einstellungen.put({ id: 'jahreswechselEingerichtet', wert: true });
+  });
+}
+
+/** Einmaliger Wunsch: Der Plan beginnt am Samstag, 02.01.2027, mit einem Rückentraining. */
+export async function richteRueckenstartEin(db: GymDatenbank, jetzt: Date): Promise<void> {
+  if (tagVon(jetzt) > PLAN_AB) return;
+  await db.transaction('rw', [db.plaene, db.planeinheiten, db.einstellungen], async () => {
+    const plan = await aktiverPlan(db);
+    if (!plan || (await db.einstellungen.get('rueckenstartEingerichtet'))) return;
+    const { titel, uebungen } = KRAFT[0]!;
+    await db.planeinheiten.put({
+      id: `${plan.id}-extra-${PLAN_AB}`, planId: plan.id, woche: 1, tag: 5, datum: PLAN_AB, typ: 'kraft', titel, uebungen, optional: false, leichter: false,
+    });
+    await db.einstellungen.put({ id: 'rueckenstartEingerichtet', wert: true });
+  });
+}
+
+/**
+ * Stellt einen Plan mit zwei Läufen pro Woche auf einen lockeren Lauf um.
+ * Gelaufenes bleibt stehen, verschobene Tage auch.
+ */
+export async function richteEinenLaufEin(db: GymDatenbank): Promise<void> {
+  await db.transaction('rw', [db.plaene, db.planeinheiten, db.workouts, db.laeufe, db.einstellungen], async () => {
+    if (await db.einstellungen.get('einLaufEingerichtet')) return;
+    const plan = await aktiverPlan(db);
+    if (plan) {
+      const neu = new Map(erzeugePlan(plan.id, plan.startdatum, plan.startdatum).einheiten.map((e) => [e.id, e]));
+      const benutzt = new Set([...(await db.workouts.toArray()), ...(await db.laeufe.toArray())].map((x) => x.planeinheitId));
+      const alt = await db.planeinheiten.where('planId').equals(plan.id).toArray();
+      for (const e of alt.filter((x) => x.lauf && !benutzt.has(x.id))) {
+        const ersatz = neu.get(e.id);
+        if (ersatz) await db.planeinheiten.put({ ...e, titel: ersatz.titel, lauf: ersatz.lauf! });
+        else await db.planeinheiten.delete(e.id);
+      }
+      // Ohne Halbmarathon-Test entfällt auch die Ausnahme für die Beine in der letzten Woche.
+      const beine = neu.get(`${plan.id}-w${plan.laufzeitWochen}-t1`);
+      if (beine && !alt.some((e) => e.id === beine.id)) await db.planeinheiten.add(beine);
+      await db.plaene.update(plan.id, { lauftage: [LAUFTAG] });
+    }
+    await db.einstellungen.put({ id: 'einLaufEingerichtet', wert: true });
   });
 }

@@ -10,11 +10,11 @@ import { alsZiffern, liesZahl, liesZeit, tippeZahl, tippeZeit, zeigeZeit, type T
 import { SCHWELLEN } from '../regeln/schwellen';
 import { dauer, zahl } from '../regeln/text';
 
-export function LaufEingabe({ einheit, lauf, heute, schliesse }: { einheit?: Planeinheit; lauf?: Lauf; heute: string; schliesse: () => void }) {
+export function LaufEingabe({ einheit, lauf, datum: vorschlag, heute, schliesse }: { einheit?: Planeinheit; lauf?: Lauf; datum?: string; heute: string; schliesse: () => void }) {
   const [typ, setzeTyp] = useState<LaufTyp>(lauf?.typ ?? einheit?.lauf?.typ ?? 'locker');
   const [km, setzeKm] = useState(() => { const n = lauf?.distanzKm ?? einheit?.lauf?.km; return n ? zahl(n) : ''; });
   const [zeit, setzeZeit] = useState(lauf ? alsZiffern(lauf.dauerSek) : '');
-  const [datum, setzeDatum] = useState(lauf?.datum ?? heute);
+  const [datum, setzeDatum] = useState(lauf?.datum ?? vorschlag ?? heute);
   const [feld, setzeFeld] = useState<'km' | 'zeit'>(km ? 'zeit' : 'km');
   const [frisch, setzeFrisch] = useState(true);
   const [fehler, setzeFehler] = useState(false);

@@ -7,11 +7,12 @@ import { nimmPlanZurueck } from '../db/training';
 import { LAUFNAME } from '../daten/plan';
 import { montagVon, plusTage, TAGE, tageZwischen, tagKurz } from '../regeln/datum';
 import { dauer, zahl } from '../regeln/text';
+import { GRUENDE } from '../regeln/treue';
 import { laufText } from '../regeln/training';
 import { PlanStart } from './PlanStart';
 import type { Aktionen } from './typen';
 
-export function Plan({ heute, zeigeEinheit, trageLaufEin }: Aktionen & { heute: string }) {
+export function Plan({ heute, zeigeEinheit, trageLaufEin, trageAusfallEin }: Aktionen & { heute: string }) {
   const stand = usePlan(), uebungen = useUebungen();
   const [versatz, setzeVersatz] = useState(0);
   const montag = plusTage(montagVon(heute), versatz * 7);
@@ -45,7 +46,7 @@ export function Plan({ heute, zeigeEinheit, trageLaufEin }: Aktionen & { heute: 
                   {t.einheiten.map((e) => (
                     <button key={e.id} className="eintrag" onClick={() => zeigeEinheit(e.id)}>
                       <span><b>{e.titel}</b><span className="leise">{e.lauf ? laufText(e.lauf) : `${e.uebungen.length} Übungen${e.optional ? ', freiwillig' : ''}`}</span></span>
-                      {erledigt.has(e.id) ? <span className="erledigt"><Symbol name="haken" />erledigt</span> : <Symbol name="vor" />}
+                      {erledigt.has(e.id) ? <span className="erledigt"><Symbol name="haken" />erledigt</span> : e.ausfall ? <span className="erledigt ausgefallen"><Symbol name="pause" />{GRUENDE[e.ausfall.grund]}</span> : <Symbol name="vor" />}
                     </button>
                   ))}
                   {t.frei.map((l) => (
@@ -62,7 +63,8 @@ export function Plan({ heute, zeigeEinheit, trageLaufEin }: Aktionen & { heute: 
         </section>
       )}
       <button className="textknopf" onClick={() => trageLaufEin({})}>Anderen Lauf eintragen</button>
-      {plan && !einheiten.some((e) => erledigt.has(e.id)) && (
+      {plan && <button className="textknopf" onClick={() => trageAusfallEin()}>Mehrere Tage fallen aus</button>}
+      {plan && !einheiten.some((e) => erledigt.has(e.id) || e.ausfall) && (
         <button className="textknopf" onClick={() => void nimmPlanZurueck(db, plan.id).then(() => setzeVersatz(0))}>Startdatum ändern</button>
       )}
     </>

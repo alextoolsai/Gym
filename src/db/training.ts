@@ -2,7 +2,7 @@ import { STARTUEBUNGEN } from '../daten/uebungen';
 import { erzeugePlan } from '../daten/plan';
 import { montagVon, tagVon } from '../regeln/datum';
 import type { GymDatenbank } from './db';
-import type { Lauf, Plan, Planeinheit, Satz, Workout } from './typen';
+import type { Ausfall, AusfallGrund, Lauf, Plan, Planeinheit, Satz, Workout } from './typen';
 
 const neueId = () => crypto.randomUUID();
 
@@ -39,24 +39,42 @@ export async function nimmPlanZurueck(db: GymDatenbank, planId: string): Promise
   return db.transaction('rw', db.plaene, db.planeinheiten, db.workouts, db.laeufe, async () => {
     const ids = new Set(await db.planeinheiten.where('planId').equals(planId).primaryKeys());
     const benutzt = [...(await db.workouts.toArray()), ...(await db.laeufe.toArray())].some((x) => x.planeinheitId && ids.has(x.planeinheitId));
-    if (benutzt) return false;
+    if (benutzt || (await db.planeinheiten.where('planId').equals(planId).toArray()).some((e) => e.ausfall)) return false;
     await db.planeinheiten.where('planId').equals(planId).delete();
     await db.plaene.delete(planId);
     return true;
   });
 }
 
-/** Legt eine Einheit auf einen anderen Tag. Liegt dort schon eine offene, tauschen beide. */
-export async function verschiebe(db: GymDatenbank, einheitId: string, datum: string): Promise<void> {
+/**
+ * Legt eine Einheit auf einen anderen Tag derselben Woche. Liegt dort schon eine offene, tauschen beide.
+ * Verpasste Einheiten werden in der laufenden Woche nachgeholt, ohne dass eine andere in die Vergangenheit rutscht.
+ */
+export async function verschiebe(db: GymDatenbank, einheitId: string, datum: string, heute: string): Promise<void> {
   const erledigt = await erledigteEinheiten(db);
   await db.transaction('rw', db.planeinheiten, async () => {
     const e = await db.planeinheiten.get(einheitId);
-    if (!e || e.datum === datum || montagVon(e.datum) !== montagVon(datum)) return;
+    if (!e || e.datum === datum || datum < heute) return;
+    const verpasst = e.datum < heute;
+    if (montagVon(verpasst ? heute : e.datum) !== montagVon(datum)) return;
     const andere = (await db.planeinheiten.where('planId').equals(e.planId).toArray())
-      .filter((x) => x.datum === datum && x.id !== e.id && !erledigt.has(x.id));
-    for (const x of andere) await db.planeinheiten.update(x.id, { datum: e.datum });
+      .filter((x) => x.datum === datum && x.id !== e.id && !erledigt.has(x.id) && !x.ausfall);
+    if (!verpasst) for (const x of andere) await db.planeinheiten.update(x.id, { datum: e.datum });
     await db.planeinheiten.update(e.id, { datum });
   });
+}
+
+/* ---------- Ausfälle ---------- */
+/** Trägt einen Ausfall ein. Erledigte Einheiten bleiben erledigt. */
+export async function trageAusfallEin(db: GymDatenbank, ids: string[], grund: AusfallGrund, notiz: string, jetzt: Date): Promise<void> {
+  const text = notiz.trim();
+  if (grund === 'sonstiges' && !text) throw new Error('Bei „Sonstiges“ fehlt der Grund.');
+  const ausfall: Ausfall = { grund, eingetragenAm: jetzt.toISOString(), ...(text ? { notiz: text } : {}) };
+  const erledigt = await erledigteEinheiten(db);
+  await db.planeinheiten.where('id').anyOf(ids.filter((id) => !erledigt.has(id))).modify({ ausfall });
+}
+export async function nimmAusfallZurueck(db: GymDatenbank, id: string): Promise<void> {
+  await db.planeinheiten.where('id').equals(id).modify((e) => { delete e.ausfall; });
 }
 
 /* ---------- Workout ---------- */

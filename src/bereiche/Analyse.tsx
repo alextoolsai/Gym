@@ -1,7 +1,8 @@
 import { SCHWELLEN } from '../regeln/schwellen';
+import { Trainingstreue } from './Trainingstreue';
 import { KOERPERBEREICHE, type Koerperbereich } from './typen';
 
-export function Analyse({ koerper, setzeKoerper }: { koerper: Koerperbereich; setzeKoerper: (k: Koerperbereich) => void }) {
+export function Analyse({ heute, koerper, setzeKoerper }: { heute: string; koerper: Koerperbereich; setzeKoerper: (k: Koerperbereich) => void }) {
   const einheiten = SCHWELLEN.einheitenJeVergleich * 2;
   return (
     <>
@@ -23,6 +24,7 @@ export function Analyse({ koerper, setzeKoerper }: { koerper: Koerperbereich; se
           ? `Ab ${SCHWELLEN.laeufeFuerVergleich} Läufen derselben Art siehst du hier, ob du schneller wirst.`
           : `Ab ${einheiten} Einheiten einer Übung siehst du hier, ob du stärker wirst.`}</p>
       </section>
+      <Trainingstreue heute={heute} />
     </>
   );
 }

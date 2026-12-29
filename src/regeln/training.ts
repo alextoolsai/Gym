@@ -13,17 +13,17 @@ export interface Vorschlag {
 export function schlageVor({ einheiten, erledigt, heute, heuteTrainiert }: {
   einheiten: Planeinheit[]; erledigt: ReadonlySet<string>; heute: string; heuteTrainiert: boolean;
 }): Vorschlag {
-  const offen = einheiten.filter((e) => !erledigt.has(e.id)).sort((a, b) => a.datum.localeCompare(b.datum));
+  const offen = einheiten.filter((e) => !erledigt.has(e.id) && !e.ausfall).sort((a, b) => a.datum.localeCompare(b.datum));
   const am = (tag: string) => offen.filter((e) => e.datum === tag);
 
   const geplant = am(heute).find((e) => !e.optional);
   if (geplant) return { art: 'heute', einheit: geplant, grund: 'Heute im Plan.' };
 
   if (!heuteTrainiert) {
-    const morgenHartesLaufen = am(plusTage(heute, 1)).some((e) => e.lauf && e.lauf.typ !== 'locker');
+    const morgenLauf = am(plusTage(heute, 1)).some((e) => e.lauf);
     const verpasst = offen.find((e) => !e.optional && e.datum >= montagVon(heute) && e.datum < heute
-      // Schwere Beine nie am Tag vor Tempo, Intervallen, langem Lauf oder Test.
-      && !(e.titel === BEINE_SCHWER && morgenHartesLaufen));
+      // Schwere Beine nie am Tag vor einem Lauf, das schont die Knie.
+      && !(e.titel === BEINE_SCHWER && morgenLauf));
     if (verpasst) return { art: 'nachholen', einheit: verpasst, grund: `Stand am ${tagName(verpasst.datum)} im Plan und ist noch offen.` };
     const zusatz = am(heute)[0];
     if (zusatz) return { art: 'optional', einheit: zusatz, grund: 'Heute frei. Diese Einheit ist ein Zusatz, wenn du Lust hast.' };
@@ -67,7 +67,8 @@ export function laufText(l: LaufVorgabe): string {
   return `${strecke} in ${l.paceVon === l.paceBis ? dauer(l.paceVon) : `${dauer(l.paceVon)}–${dauer(l.paceBis)}`} Min./km`;
 }
 export function laufHinweis(l: LaufVorgabe): string | undefined {
-  if (l.typ === 'locker' || l.typ === 'lang') return undefined;
+  if (l.typ === 'locker') return 'So langsam, dass du dich unterhalten könntest. Tun die Knie weh, hör auf und geh zurück.';
+  if (l.typ === 'lang') return undefined;
   const pause = l.anzahl && l.anzahl > 1 ? ', dazwischen 2–3 Minuten traben' : '';
   return l.km > 20 ? undefined : `Vorher 2 km einlaufen, danach 1 km auslaufen${pause}.`;
 }

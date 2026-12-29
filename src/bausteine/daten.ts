@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, VORGABEN } from '../db/db';
-import { aktiverPlan, erledigteEinheiten, planeinheiten } from '../db/training';
+import { aktiverPlan, erledigteEinheiten, laufendesWorkout, planeinheiten } from '../db/training';
 import type { EinstellungsWerte } from '../db/typen';
 import { tagVon } from '../regeln/datum';
 
@@ -23,5 +23,5 @@ export const useEinstellungen = () => useLiveQuery(async () => {
 });
 export const usePlan = () => useLiveQuery(async () => {
   const plan = await aktiverPlan(db);
-  return { plan, einheiten: plan ? await planeinheiten(db, plan.id) : [], erledigt: await erledigteEinheiten(db) };
+  return { plan, einheiten: plan ? await planeinheiten(db, plan.id) : [], erledigt: await erledigteEinheiten(db), laeuft: !!(await laufendesWorkout(db)) };
 });

@@ -29,26 +29,28 @@ describe('Plan', () => {
   });
   it('verteilt die Woche wie im Konzept', () => {
     expect([0, 1, 2, 3, 4, 5, 6].map((t) => wer(1, t)?.titel)).toEqual(
-      ['Rücken und Haltung', 'Beine schwer', 'Schultern, Arme, Rumpf', 'Intervalle', 'Ganzkörper', undefined, 'Langer Lauf']);
-    expect(einheiten).toHaveLength(12 * 6 - 1);
+      ['Rücken und Haltung', 'Beine schwer', 'Schultern, Arme, Rumpf', undefined, 'Ganzkörper', undefined, 'Lockerer Lauf']);
+    expect(einheiten).toHaveLength(12 * 5);
   });
   it('senkt die Sätze in Woche 4, 8 und 12', () => {
     expect([3, 2, 1].map(leichtereSaetze)).toEqual([2, 1, 1]);
     expect(wer(3, 1)!.uebungen[0]!.saetze).toBe(3);
     for (const w of [4, 8, 12]) expect(wer(w, 0)!.uebungen[0]!.saetze).toBe(2);
   });
-  it('lässt in der Testwoche das schwere Beintraining weg', () => {
-    expect(wer(12, 1)).toBeUndefined();
-    expect(wer(12, 6)!.titel).toBe('Halbmarathon-Test');
+  it('steigert den einen Lauf pro Woche langsam', () => {
+    const km = einheiten.filter((e) => e.lauf).map((e) => e.lauf!.km);
+    expect(km).toHaveLength(12);
+    let laengster = km[0]!;
+    for (const k of km) { expect(k - laengster).toBeLessThanOrEqual(0.5); laengster = Math.max(laengster, k); }
+    for (const w of [4, 8, 12]) expect(km[w - 1]).toBeLessThan(km[w - 2]!);
   });
   it('legt nichts in die Vergangenheit', () => {
     const p = erzeugePlan('p', MONTAG, '2026-12-30').einheiten;
     expect(p[0]!.datum).toBe('2026-12-30');
   });
   it('beschreibt Läufe', () => {
-    expect(laufText(wer(1, 3)!.lauf!)).toBe('4 × 1 km in 5:30 Min./km');
-    expect(laufText(wer(10, 3)!.lauf!)).toBe('6 km in 5:50 Min./km');
-    expect(laufText(wer(1, 6)!.lauf!)).toBe('10 km in 6:35–7:05 Min./km');
+    expect(laufText({ typ: 'intervalle', km: 4, anzahl: 4, paceVon: 330, paceBis: 330 })).toBe('4 × 1 km in 5:30 Min./km');
+    expect(laufText(wer(1, 6)!.lauf!)).toBe('3 km in 6:35–7:05 Min./km');
   });
 });
 
@@ -58,15 +60,19 @@ describe('Vorschlag für heute', () => {
   const id = (tag: number) => `p-w1-t${tag}`;
   it('nimmt die geplante Einheit', () => expect(v('2026-12-29').einheit!.id).toBe(id(1)));
   it('holt Verpasstes an freien Tagen nach', () => {
-    expect(v('2027-01-02', [id(0), id(1), id(3)])).toMatchObject({ art: 'nachholen', einheit: { id: id(4) } });
+    expect(v('2027-01-02', [id(0), id(1)])).toMatchObject({ art: 'nachholen', einheit: { id: id(4) } });
   });
-  it('legt schwere Beine nie vor einen harten Lauf', () => {
-    expect(v('2026-12-30', [id(0)])).toMatchObject({ art: 'optional', einheit: { id: id(2) } });
-    expect(v('2027-01-02', [id(0), id(3), id(4)]).art).toBe('naechste');
+  it('legt schwere Beine nie vor einen Lauf', () => {
+    expect(v('2026-12-30', [id(0)])).toMatchObject({ art: 'nachholen', einheit: { id: id(1) } });
+    expect(v('2027-01-02', [id(0), id(4)])).toMatchObject({ art: 'naechste', einheit: { id: id(6) } });
+  });
+  it('schlägt Ausgefallenes nicht mehr vor', () => {
+    const mit = einheiten.map((e) => (e.id === id(1) ? { ...e, ausfall: { grund: 'krank' as const, eingetragenAm: '' } } : e));
+    expect(schlageVor({ einheiten: mit, erledigt: new Set([id(0)]), heute: '2026-12-29', heuteTrainiert: false })).toMatchObject({ art: 'naechste', einheit: { id: id(4) } });
   });
   it('bietet am Mittwoch die Zusatzeinheit an', () => expect(v('2026-12-30', [id(0), id(1)]).art).toBe('optional'));
   it('drängt nach dem Training zu nichts mehr', () => {
-    expect(v('2026-12-29', [id(1)], true)).toMatchObject({ art: 'naechste', einheit: { id: id(3) } });
+    expect(v('2026-12-29', [id(1)], true)).toMatchObject({ art: 'naechste', einheit: { id: id(4) } });
   });
   it('zeigt vor dem Start die erste Einheit und danach das Ende', () => {
     expect(v('2026-12-27')).toMatchObject({ art: 'naechste', einheit: { id: id(0) }, grund: 'Heute ist frei. Als Nächstes morgen.' });

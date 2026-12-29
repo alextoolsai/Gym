@@ -4,7 +4,8 @@ import { Symbol } from './bausteine/Symbol';
 import { useHeute } from './bausteine/daten';
 import { db } from './db/db';
 import { legeUebungenAn, starteWorkout } from './db/training';
-import { richteJahreswechselEin } from './db/uebergang';
+import { AusfallBlatt, Pflichtabfrage } from './bereiche/Ausfall';
+import { richteEinenLaufEin, richteJahreswechselEin, richteRueckenstartEin } from './db/uebergang';
 import { Analyse } from './bereiche/Analyse';
 import { Einheit } from './bereiche/Einheit';
 import { Heute } from './bereiche/Heute';
@@ -12,6 +13,7 @@ import { LaufEingabe } from './bereiche/LaufEingabe';
 import { Mehr } from './bereiche/Mehr';
 import { Plan } from './bereiche/Plan';
 import { Uebungen } from './bereiche/Uebungen';
+import type { Planeinheit } from './db/typen';
 import type { Aktionen, Bereich, Koerperbereich } from './bereiche/typen';
 
 // Die 3D-Geräte laden erst mit dem Workout, damit die App schnell startet.
@@ -28,12 +30,20 @@ export function App() {
   const [workoutId, setzeWorkoutId] = useState<string>();
   const [einheitId, setzeEinheitId] = useState<string>();
   const [laufEingabe, setzeLaufEingabe] = useState<Parameters<Aktionen['trageLaufEin']>[0]>();
+  const [ausfall, setzeAusfall] = useState<{ einheit?: Planeinheit }>();
+  const [bereit, setzeBereit] = useState(false);
   const heute = useHeute();
   const inhalt = useRef<HTMLElement>(null);
   const { needRefresh: [neueVersion], updateServiceWorker } = useRegisterSW();
 
   useEffect(() => {
-    void legeUebungenAn(db).then(() => richteJahreswechselEin(db, new Date())).catch(() => {});
+    void legeUebungenAn(db)
+      .then(() => richteJahreswechselEin(db, new Date()))
+      .then(() => richteRueckenstartEin(db, new Date()))
+      .then(() => richteEinenLaufEin(db))
+      .catch(() => {})
+      // Erst nach den Umstellungen nach verpassten Einheiten fragen.
+      .finally(() => setzeBereit(true));
     const vorladen = setTimeout(() => void ladeWorkout().catch(() => {}), 1500);
     const wechsel = () => setzeBereich(ausAdresse());
     addEventListener('hashchange', wechsel);
@@ -58,6 +68,7 @@ export function App() {
     setzeFort: (id) => { setzeEinheitId(undefined); setzeWorkoutId(id); },
     zeigeEinheit: setzeEinheitId,
     trageLaufEin: (v) => { setzeEinheitId(undefined); setzeLaufEingabe(v); },
+    trageAusfallEin: (einheit) => { setzeEinheitId(undefined); setzeAusfall(einheit ? { einheit } : {}); },
   };
 
   if (workoutId) return <Suspense fallback={<div className="workout" />}><Workout id={workoutId} schliesse={() => setzeWorkoutId(undefined)} /></Suspense>;
@@ -71,7 +82,7 @@ export function App() {
           {bereich === 'heute' && <Heute {...aktionen} heute={heute} zeigeAnalyse={(k) => { setzeKoerper(k); gehe('analyse'); }} />}
           {bereich === 'plan' && <Plan {...aktionen} heute={heute} />}
           {bereich === 'uebungen' && <Uebungen />}
-          {bereich === 'analyse' && <Analyse koerper={koerper} setzeKoerper={setzeKoerper} />}
+          {bereich === 'analyse' && <Analyse heute={heute} koerper={koerper} setzeKoerper={setzeKoerper} />}
           {bereich === 'mehr' && <Mehr offlineBereit={offlineBereit} />}
         </div>
       </main>
@@ -80,7 +91,9 @@ export function App() {
           <button key={b} aria-current={b === bereich ? 'page' : undefined} onClick={() => gehe(b)}><Symbol name={b} />{name}</button>
         ))}
       </nav>
-      {einheitId && <Einheit {...aktionen} key={einheitId} id={einheitId} schliesse={() => setzeEinheitId(undefined)} />}
+      {einheitId && <Einheit {...aktionen} heute={heute} key={einheitId} id={einheitId} schliesse={() => setzeEinheitId(undefined)} />}
+      {ausfall && <AusfallBlatt {...ausfall} heute={heute} schliesse={() => setzeAusfall(undefined)} />}
+      {bereit && !einheitId && !laufEingabe && !ausfall && <Pflichtabfrage {...aktionen} heute={heute} />}
       {laufEingabe && <LaufEingabe {...laufEingabe} heute={heute} schliesse={() => setzeLaufEingabe(undefined)} />}
     </>
   );

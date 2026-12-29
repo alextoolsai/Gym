@@ -5,14 +5,15 @@ import { Loeschen } from '../bausteine/Loeschen';
 import { Symbol } from '../bausteine/Symbol';
 import { Zusammenfassung } from '../bausteine/Zusammenfassung';
 import { db } from '../db/db';
-import { laufendesWorkout, loescheWorkout, verschiebe } from '../db/training';
+import { laufendesWorkout, loescheWorkout, nimmAusfallZurueck, verschiebe } from '../db/training';
 import { montagVon, plusTage, TAGE, tagKurz, tagName } from '../regeln/datum';
 import { dauer, zahl } from '../regeln/text';
+import { GRUENDE } from '../regeln/treue';
 import { laufHinweis, laufText, vorgabeText } from '../regeln/training';
 import type { Aktionen } from './typen';
 
 /** Details zu einer Planeinheit: Inhalt, Tag wechseln, starten oder Ergebnis ansehen. */
-export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin }: Aktionen & { id: string; schliesse: () => void }) {
+export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin, trageAusfallEin, heute }: Aktionen & { id: string; heute: string; schliesse: () => void }) {
   const uebungen = useUebungen();
   const d = useLiveQuery(async () => ({
     e: await db.planeinheiten.get(id),
@@ -39,6 +40,14 @@ export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin }: Akti
       <button className="knopf zweit" onClick={() => trageLaufEin({ einheit: e, lauf })}>Ändern</button>
     </Blatt>
   );
+  if (e.ausfall) return (
+    <Blatt titel={e.titel} schliesse={schliesse}>
+      <p className="leise">{tagName(e.datum)}, {tagKurz(e.datum)}</p>
+      <p className="meldung"><Symbol name="pause" /><span>Fällt aus: {GRUENDE[e.ausfall.grund]}{e.ausfall.notiz ? `, ${e.ausfall.notiz}` : ''}</span></p>
+      <button className="knopf zweit" onClick={() => trageAusfallEin(e)}>Grund ändern</button>
+      <button className="textknopf" onClick={() => void nimmAusfallZurueck(db, e.id)}>Findet doch statt</button>
+    </Blatt>
+  );
   return (
     <Blatt titel={e.titel} schliesse={schliesse}>
       <p className="leise">{tagName(e.datum)}, {tagKurz(e.datum)}{e.leichter ? '. Leichtere Woche mit weniger Umfang.' : ''}</p>
@@ -51,7 +60,7 @@ export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin }: Akti
       <div className="tagwahl" role="group" aria-label="Tag wählen">
         {TAGE.map((name, i) => {
           const tag = plusTage(montag, i);
-          return <button key={name} aria-label={name} aria-pressed={tag === e.datum} onClick={() => void verschiebe(db, e.id, tag)}>{name.slice(0, 2)}</button>;
+          return <button key={name} aria-label={name} aria-pressed={tag === e.datum} disabled={tag < heute && tag !== e.datum} onClick={() => void verschiebe(db, e.id, tag, heute)}>{name.slice(0, 2)}</button>;
         })}
       </div>
       <p className="leise klein">Liegt an dem Tag schon etwas Offenes, tauschen beide den Platz.</p>
@@ -61,6 +70,7 @@ export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin }: Akti
           <button className="knopf" onClick={() => setzeFort(offen.id)}>Laufendes Workout öffnen</button>
         </>
       ) : <button className="knopf" onClick={() => starte(e)}>{e.lauf ? 'Lauf eintragen' : 'Starten'}</button>}
+      <button className="textknopf" onClick={() => trageAusfallEin(e)}>Fällt aus</button>
     </Blatt>
   );
 }
