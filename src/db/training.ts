@@ -34,12 +34,12 @@ export async function erledigteEinheiten(db: GymDatenbank): Promise<Set<string>>
   return new Set([...w, ...(await db.laeufe.toArray())].flatMap((x) => (x.planeinheitId ? [x.planeinheitId] : [])));
 }
 
-/** Nimmt einen Plan zurück, solange noch nichts davon trainiert wurde. */
+/** Nimmt einen Plan zurück, solange noch nichts davon trainiert oder angepasst wurde. */
 export async function nimmPlanZurueck(db: GymDatenbank, planId: string): Promise<boolean> {
   return db.transaction('rw', db.plaene, db.planeinheiten, db.workouts, db.laeufe, async () => {
     const ids = new Set(await db.planeinheiten.where('planId').equals(planId).primaryKeys());
     const benutzt = [...(await db.workouts.toArray()), ...(await db.laeufe.toArray())].some((x) => x.planeinheitId && ids.has(x.planeinheitId));
-    if (benutzt || (await db.planeinheiten.where('planId').equals(planId).toArray()).some((e) => e.ausfall)) return false;
+    if (benutzt || (await db.planeinheiten.where('planId').equals(planId).toArray()).some((e) => e.ausfall || e.vorlage)) return false;
     await db.planeinheiten.where('planId').equals(planId).delete();
     await db.plaene.delete(planId);
     return true;

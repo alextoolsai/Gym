@@ -7,6 +7,7 @@ import { legeUebungenAn, starteWorkout } from './db/training';
 import { AusfallBlatt, Pflichtabfrage } from './bereiche/Ausfall';
 import { richteEinenLaufEin, richteJahreswechselEin, richteRueckenstartEin } from './db/uebergang';
 import { Analyse } from './bereiche/Analyse';
+import { Bearbeiten } from './bereiche/Bearbeiten';
 import { Einheit } from './bereiche/Einheit';
 import { Heute } from './bereiche/Heute';
 import { LaufEingabe } from './bereiche/LaufEingabe';
@@ -31,6 +32,7 @@ export function App() {
   const [einheitId, setzeEinheitId] = useState<string>();
   const [laufEingabe, setzeLaufEingabe] = useState<Parameters<Aktionen['trageLaufEin']>[0]>();
   const [ausfall, setzeAusfall] = useState<{ einheit?: Planeinheit }>();
+  const [bearbeitung, setzeBearbeitung] = useState<Parameters<Aktionen['bearbeite']>[0]>();
   const [bereit, setzeBereit] = useState(false);
   const heute = useHeute();
   const inhalt = useRef<HTMLElement>(null);
@@ -68,6 +70,7 @@ export function App() {
     setzeFort: (id) => { setzeEinheitId(undefined); setzeWorkoutId(id); },
     zeigeEinheit: setzeEinheitId,
     trageLaufEin: (v) => { setzeEinheitId(undefined); setzeLaufEingabe(v); },
+    bearbeite: (v) => { setzeEinheitId(undefined); setzeBearbeitung(v); },
     trageAusfallEin: (einheit) => { setzeEinheitId(undefined); setzeAusfall(einheit ? { einheit } : {}); },
   };
 
@@ -93,7 +96,8 @@ export function App() {
       </nav>
       {einheitId && <Einheit {...aktionen} heute={heute} key={einheitId} id={einheitId} schliesse={() => setzeEinheitId(undefined)} />}
       {ausfall && <AusfallBlatt {...ausfall} heute={heute} schliesse={() => setzeAusfall(undefined)} />}
-      {bereit && !einheitId && !laufEingabe && !ausfall && <Pflichtabfrage {...aktionen} heute={heute} />}
+      {bearbeitung && <Bearbeiten {...bearbeitung} heute={heute} schliesse={() => setzeBearbeitung(undefined)} />}
+      {bereit && !bearbeitung && !einheitId && !laufEingabe && !ausfall && <Pflichtabfrage {...aktionen} heute={heute} />}
       {laufEingabe && <LaufEingabe {...laufEingabe} heute={heute} schliesse={() => setzeLaufEingabe(undefined)} />}
     </>
   );

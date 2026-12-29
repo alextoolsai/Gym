@@ -71,6 +71,8 @@ export interface Planeinheit {
   optional: boolean;
   leichter: boolean;
   lauf?: LaufVorgabe;
+  /** Verbindet dieselbe Einheit über die Wochen. Gesetzt, sobald du sie angepasst oder selbst angelegt hast. */
+  vorlage?: string;
   /** Fällt aus. Ein Grund ist immer Pflicht. */
   ausfall?: Ausfall;
 }

@@ -13,6 +13,8 @@ export const SCHWELLEN = {
   schwersterBlockKg: 300,
   /** Ab so vielen fälligen Einheiten zeigt die Trainingstreue eine Prozentzahl. */
   einheitenFuerTreue: 4,
+  /** Ab so vielen Sätzen für Oberschenkel und Gesäß gilt eine Einheit als schwer für die Beine. */
+  saetzeSchwereBeine: 6,
   /** Außerhalb dieses Tempos (Sek. pro km) fragt die Laufeingabe nach. */
   tempoPlausibelSek: [150, 900],
 } as const;

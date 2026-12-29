@@ -13,7 +13,10 @@ import { liesZahl, tippeZahl, type Taste } from '../regeln/eingabe';
 import { gewichtsliste, naechsterIndex, naechsteStufe, passt, scheibenVorrat, stangenGewicht, zerlege } from '../regeln/gewichte';
 import { dauer, zahl } from '../regeln/text';
 import { fuelleVor, satzText } from '../regeln/training';
+import { standardVorgabe } from '../regeln/planung';
+import { tauscheImWorkout } from '../db/planung';
 import { Anleitung } from './Uebungen';
+import { Uebungswahl } from './Uebungswahl';
 
 const ABSTUFUNGEN = [1, 1.25, 2, 2.5, 5];
 const START_KG = { langhantel: undefined, kurzhantel: 10, block: 20, ohne: undefined };
@@ -209,7 +212,7 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
   const uebungen = useUebungen(), geraet = useEinstellungen();
   const vorgabe = w?.uebungen[w.position], uebungId = vorgabe?.uebungId;
   const letztes = useLiveQuery(async () => (uebungId ? { uebungId, daten: await letzteSaetze(db, uebungId, id) } : undefined), [uebungId, id]);
-  const [blatt, setzeBlatt] = useState<'info' | 'ende'>();
+  const [blatt, setzeBlatt] = useState<'info' | 'ende' | 'tausch'>();
   const [bearbeitet, setzeBearbeitet] = useState<Satz>();
   useWachbleiben();
 
@@ -278,6 +281,13 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
           )}
           {damals && damals.length > 0 && <p className="absatz"><span className="leise">Letztes Mal: </span>{damals.map((s) => satzText(s, u)).join(', ')}</p>}
           <Anleitung u={u} />
+          {heute.length === 0 && <button className="knopf zweit" onClick={() => setzeBlatt('tausch')}>Heute gegen eine andere tauschen</button>}
+        </Blatt>
+      )}
+      {blatt === 'tausch' && u && vorgabe && (
+        <Blatt titel={`Statt ${u.name}`} schliesse={() => setzeBlatt(undefined)}>
+          <p className="leise">Gilt nur für dieses Workout.</p>
+          <Uebungswahl statt={u} ohne={w.uebungen.map((v) => v.uebungId)} waehle={(neu) => void tauscheImWorkout(db, id, u.id, { ...standardVorgabe(neu), saetze: vorgabe.saetze }).then(() => setzeBlatt(undefined))} />
         </Blatt>
       )}
       {blatt === 'ende' && (

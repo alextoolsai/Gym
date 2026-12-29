@@ -1,6 +1,6 @@
 import type { LaufVorgabe, Planeinheit, Satz, Uebung, UebungsVorgabe } from '../db/typen';
-import { BEINE_SCHWER } from '../daten/plan';
 import { montagVon, plusTage, tagName } from './datum';
+import { schwereBeine } from './planung';
 import { dauer, zahl } from './text';
 
 /* ---------- Welche Einheit ist dran? ---------- */
@@ -23,7 +23,7 @@ export function schlageVor({ einheiten, erledigt, heute, heuteTrainiert }: {
     const morgenLauf = am(plusTage(heute, 1)).some((e) => e.lauf);
     const verpasst = offen.find((e) => !e.optional && e.datum >= montagVon(heute) && e.datum < heute
       // Schwere Beine nie am Tag vor einem Lauf, das schont die Knie.
-      && !(e.titel === BEINE_SCHWER && morgenLauf));
+      && !(schwereBeine(e) && morgenLauf));
     if (verpasst) return { art: 'nachholen', einheit: verpasst, grund: `Stand am ${tagName(verpasst.datum)} im Plan und ist noch offen.` };
     const zusatz = am(heute)[0];
     if (zusatz) return { art: 'optional', einheit: zusatz, grund: 'Heute frei. Diese Einheit ist ein Zusatz, wenn du Lust hast.' };

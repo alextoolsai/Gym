@@ -13,7 +13,7 @@ import { laufHinweis, laufText, vorgabeText } from '../regeln/training';
 import type { Aktionen } from './typen';
 
 /** Details zu einer Planeinheit: Inhalt, Tag wechseln, starten oder Ergebnis ansehen. */
-export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin, trageAusfallEin, heute }: Aktionen & { id: string; heute: string; schliesse: () => void }) {
+export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin, trageAusfallEin, bearbeite, heute }: Aktionen & { id: string; heute: string; schliesse: () => void }) {
   const uebungen = useUebungen();
   const d = useLiveQuery(async () => ({
     e: await db.planeinheiten.get(id),
@@ -70,7 +70,10 @@ export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin, trageA
           <button className="knopf" onClick={() => setzeFort(offen.id)}>Laufendes Workout öffnen</button>
         </>
       ) : <button className="knopf" onClick={() => starte(e)}>{e.lauf ? 'Lauf eintragen' : 'Starten'}</button>}
-      <button className="textknopf" onClick={() => trageAusfallEin(e)}>Fällt aus</button>
+      <div className="nebeneinander">
+        {offen?.planeinheitId !== e.id && <button className="textknopf" onClick={() => bearbeite({ einheit: e })}>Anpassen</button>}
+        <button className="textknopf" onClick={() => trageAusfallEin(e)}>Fällt aus</button>
+      </div>
     </Blatt>
   );
 }

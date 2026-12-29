@@ -12,7 +12,7 @@ import { laufText } from '../regeln/training';
 import { PlanStart } from './PlanStart';
 import type { Aktionen } from './typen';
 
-export function Plan({ heute, zeigeEinheit, trageLaufEin, trageAusfallEin }: Aktionen & { heute: string }) {
+export function Plan({ heute, zeigeEinheit, trageLaufEin, trageAusfallEin, bearbeite }: Aktionen & { heute: string }) {
   const stand = usePlan(), uebungen = useUebungen();
   const [versatz, setzeVersatz] = useState(0);
   const montag = plusTage(montagVon(heute), versatz * 7);
@@ -62,9 +62,10 @@ export function Plan({ heute, zeigeEinheit, trageLaufEin, trageAusfallEin }: Akt
           </ul>
         </section>
       )}
+      {imPlan && plusTage(montag, 6) >= heute && <button className="textknopf" onClick={() => bearbeite({ montag })}>Eigene Einheit anlegen</button>}
       <button className="textknopf" onClick={() => trageLaufEin({})}>Anderen Lauf eintragen</button>
       {plan && <button className="textknopf" onClick={() => trageAusfallEin()}>Mehrere Tage fallen aus</button>}
-      {plan && !einheiten.some((e) => erledigt.has(e.id) || e.ausfall) && (
+      {plan && !einheiten.some((e) => erledigt.has(e.id) || e.ausfall || e.vorlage) && (
         <button className="textknopf" onClick={() => void nimmPlanZurueck(db, plan.id).then(() => setzeVersatz(0))}>Startdatum ändern</button>
       )}
     </>

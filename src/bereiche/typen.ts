@@ -12,6 +12,8 @@ export interface Aktionen {
   setzeFort: (workoutId: string) => void;
   zeigeEinheit: (id: string) => void;
   trageLaufEin: (v: { einheit?: Planeinheit; lauf?: Lauf; datum?: string }) => void;
+  /** Einheit anpassen oder in der Woche ab `montag` eine eigene anlegen. */
+  bearbeite: (v: { einheit?: Planeinheit; montag?: string }) => void;
   /** Ohne Einheit: Ausfall für einen Zeitraum. */
   trageAusfallEin: (einheit?: Planeinheit) => void;
 }
