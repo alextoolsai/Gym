@@ -15,6 +15,24 @@ export interface Uebung {
   geraetetyp: 'langhantel' | 'kurzhantel' | 'block' | 'ohne';
   /** Abstufung des Gewichtsblocks in kg, je Übung einstellbar. */
   abstufungKg?: number;
+  /** Wiederholungen oder Sekunden zählen je Seite. */
+  jeSeite?: boolean;
+  /** Das Gewicht hilft (Klimmzugmaschine): weniger ist schwerer. */
+  hilfsgewicht?: boolean;
+  pauseSek: number;
+}
+
+export interface UebungsVorgabe { uebungId: string; saetze: number; von: number; bis: number }
+
+export type LaufTyp = 'locker' | 'lang' | 'tempo' | 'intervalle' | 'test';
+export interface LaufVorgabe {
+  typ: LaufTyp;
+  /** Strecke, die eingetragen wird, bei Tempo und Intervallen ohne Ein- und Auslaufen. */
+  km: number;
+  anzahl?: number;
+  /** Zieltempo in Sekunden pro Kilometer. */
+  paceVon?: number;
+  paceBis?: number;
 }
 
 export interface Ziel {
@@ -44,7 +62,12 @@ export interface Planeinheit {
   tag: number;
   typ: 'kraft' | 'lauf';
   titel: string;
-  uebungen: { uebungId: string; saetze: number; von: number; bis: number }[];
+  uebungen: UebungsVorgabe[];
+  /** Tag, an dem die Einheit jetzt liegt. Beim Verschieben ändert sich nur dieses Feld. */
+  datum: Datum;
+  optional: boolean;
+  leichter: boolean;
+  lauf?: LaufVorgabe;
 }
 
 export interface Workout {
@@ -55,6 +78,13 @@ export interface Workout {
   status: 'laufend' | 'abgeschlossen' | 'abgebrochen';
   unterwegs: boolean;
   leichtereWoche: boolean;
+  titel: string;
+  /** Kopie der Vorgaben beim Start, damit spätere Planänderungen das Workout nicht verändern. */
+  uebungen: UebungsVorgabe[];
+  /** Stelle, an der es weitergeht. */
+  position: number;
+  beendetAm?: Zeitpunkt;
+  pauseBis?: Zeitpunkt;
   notiz?: string;
 }
 
@@ -67,16 +97,18 @@ export interface Satz {
   wiederholungen?: number;
   sekunden?: number;
   reserve?: number;
+  gespeichertAm: Zeitpunkt;
 }
 
 export interface Lauf {
   id: string;
   datum: Datum;
-  typ: 'locker' | 'lang' | 'tempo' | 'intervalle' | 'test';
+  typ: LaufTyp;
   distanzKm: number;
   dauerSek: number;
   paceSekProKm: number;
   test: boolean;
+  planeinheitId?: string;
 }
 
 export interface Messwert {

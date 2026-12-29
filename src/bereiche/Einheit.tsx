@@ -1,0 +1,66 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Blatt } from '../bausteine/Blatt';
+import { useUebungen } from '../bausteine/daten';
+import { Loeschen } from '../bausteine/Loeschen';
+import { Symbol } from '../bausteine/Symbol';
+import { Zusammenfassung } from '../bausteine/Zusammenfassung';
+import { db } from '../db/db';
+import { laufendesWorkout, loescheWorkout, verschiebe } from '../db/training';
+import { montagVon, plusTage, TAGE, tagKurz, tagName } from '../regeln/datum';
+import { dauer, zahl } from '../regeln/text';
+import { laufHinweis, laufText, vorgabeText } from '../regeln/training';
+import type { Aktionen } from './typen';
+
+/** Details zu einer Planeinheit: Inhalt, Tag wechseln, starten oder Ergebnis ansehen. */
+export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin }: Aktionen & { id: string; schliesse: () => void }) {
+  const uebungen = useUebungen();
+  const d = useLiveQuery(async () => ({
+    e: await db.planeinheiten.get(id),
+    workout: (await db.workouts.where('planeinheitId').equals(id).toArray()).find((w) => w.status === 'abgeschlossen'),
+    lauf: (await db.laeufe.toArray()).find((l) => l.planeinheitId === id),
+    offen: await laufendesWorkout(db),
+  }), [id]);
+  if (!d || !uebungen) return null;
+  const { e, workout, lauf, offen } = d;
+  if (!e) return null;
+  const montag = montagVon(e.datum);
+
+  if (workout) return (
+    <Blatt titel={e.titel} schliesse={schliesse}>
+      <p className="leise">{tagName(workout.datum)}, {tagKurz(workout.datum)}</p>
+      <Zusammenfassung workout={workout} />
+      <Loeschen was="Workout" loesche={() => void loescheWorkout(db, workout.id)} />
+    </Blatt>
+  );
+  if (lauf) return (
+    <Blatt titel={e.titel} schliesse={schliesse}>
+      <p className="leise">{tagName(lauf.datum)}, {tagKurz(lauf.datum)}</p>
+      <dl className="liste"><div><dt>Strecke</dt><dd>{zahl(lauf.distanzKm)} km</dd></div><div><dt>Zeit</dt><dd>{dauer(lauf.dauerSek)}</dd></div><div><dt>Tempo</dt><dd>{dauer(lauf.paceSekProKm)} Min./km</dd></div></dl>
+      <button className="knopf zweit" onClick={() => trageLaufEin({ einheit: e, lauf })}>Ändern</button>
+    </Blatt>
+  );
+  return (
+    <Blatt titel={e.titel} schliesse={schliesse}>
+      <p className="leise">{tagName(e.datum)}, {tagKurz(e.datum)}{e.leichter ? '. Leichtere Woche mit weniger Umfang.' : ''}</p>
+      {e.lauf ? (
+        <div className="absatz"><p className="gross">{laufText(e.lauf)}</p>{laufHinweis(e.lauf) && <p className="leise">{laufHinweis(e.lauf)}</p>}</div>
+      ) : (
+        <dl className="liste">{e.uebungen.map((v) => <div key={v.uebungId}><dt>{uebungen.get(v.uebungId)?.name}</dt><dd>{vorgabeText(v, uebungen.get(v.uebungId))}</dd></div>)}</dl>
+      )}
+      <h3>Anderer Tag</h3>
+      <div className="tagwahl" role="group" aria-label="Tag wählen">
+        {TAGE.map((name, i) => {
+          const tag = plusTage(montag, i);
+          return <button key={name} aria-label={name} aria-pressed={tag === e.datum} onClick={() => void verschiebe(db, e.id, tag)}>{name.slice(0, 2)}</button>;
+        })}
+      </div>
+      <p className="leise klein">Liegt an dem Tag schon etwas Offenes, tauschen beide den Platz.</p>
+      {offen && !e.lauf ? (
+        <>
+          <p className="meldung"><Symbol name="achtung" /><span>„{offen.titel}“ läuft noch. Beende es zuerst.</span></p>
+          <button className="knopf" onClick={() => setzeFort(offen.id)}>Laufendes Workout öffnen</button>
+        </>
+      ) : <button className="knopf" onClick={() => starte(e)}>{e.lauf ? 'Lauf eintragen' : 'Starten'}</button>}
+    </Blatt>
+  );
+}

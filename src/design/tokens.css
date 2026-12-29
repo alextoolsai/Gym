@@ -17,16 +17,20 @@
   --besser: #0a7a43;
   --schlechter: #c2322a;
   --stabil: #686b73;
+  --taste: #f3ebe4;
+  --warnung: #b3261e; --auf-warnung: #ffffff;
+  --scheibe: #2c241f; --scheibe-text: #f3c49c; --scheibe-nabe: #dc935c;
   --schleier: #21160f4d;
   --schatten: 0 10px 30px -12px #21160f59;
 
   --a1: 4px; --a2: 8px; --a3: 12px; --a4: 16px; --a5: 24px; --a6: 32px; --a7: 48px;
   --r-klein: 14px; --r-karte: 34px; --r-rund: 999px;
-  --tipp: 44px; --knopf: 60px; --leiste: 64px;
+  --tipp: 44px; --knopf: 60px; --leiste: 64px; --buehne: clamp(128px, calc(100dvh - 550px), 250px);
 
   --schrift: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   --s-klein: 0.8125rem; --s-text: 1rem; --s-karte: 1.5rem; --s-titel: 2.0625rem; --s-zahl: 2.75rem;
-  --s-leiste: 0.6875rem;
+  --s-leiste: 0.6875rem; --s-gewicht: 6.5rem; --s-menge: 3.125rem; --s-anzeige: 4.75rem;
+  --hauch: 250;
   --duenn: 300; --normal: 400; --mittel: 500; --fest: 650;
 
   --schnell: 160ms; --weich: 230ms; --kurve: cubic-bezier(0.2, 0.8, 0.3, 1);
@@ -52,6 +56,8 @@
     --besser: #5bd498;
     --schlechter: #ff8578;
     --stabil: #a5a7b0;
+    --taste: #2e2722;
+    --warnung: #ff8578; --auf-warnung: #2a0906;
     --schleier: #000000a6;
     --schatten: 0 10px 30px -12px #000000cc;
   }

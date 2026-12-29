@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db, setzeEinstellung, VORGABEN } from '../db/db';
+import { db, setzeEinstellung } from '../db/db';
 import {
   dateiname, erstelleSicherung, leseSicherung, SicherungsFehler, spieleEin, umfangDatei, umfangDatenbank, type Sicherung, type Umfang,
 } from '../db/sicherung';
-import type { EinstellungsWerte } from '../db/typen';
+import { legeUebungenAn } from '../db/training';
+import { useEinstellungen } from '../bausteine/daten';
 import { Symbol } from '../bausteine/Symbol';
 
 const kg = (n: number) => `${n.toLocaleString('de-DE')} kg`;
@@ -26,10 +26,7 @@ function Stufen({ name, werte, wert, setze }: { name: string; werte: number[]; w
 type Meldung = { art: 'gut' | 'fehler'; text: string };
 
 export function Mehr({ offlineBereit }: { offlineBereit: boolean }) {
-  const werte = useLiveQuery(async () => {
-    const e = Object.fromEntries((await db.einstellungen.toArray()).map((z) => [z.id, z.wert])) as Partial<EinstellungsWerte>;
-    return { ...VORGABEN, ...e };
-  });
+  const werte = useEinstellungen();
   const [meldung, setzeMeldung] = useState<Meldung>();
   const [arbeitet, setzeArbeitet] = useState(false);
   const [auswahl, setzeAuswahl] = useState<{ neu: Sicherung; jetzt: Umfang }>();
@@ -101,6 +98,7 @@ export function Mehr({ offlineBereit }: { offlineBereit: boolean }) {
     setzeArbeitet(true);
     try {
       await spieleEin(db, auswahl.neu);
+      await legeUebungenAn(db);
       setzeMeldung({ art: 'gut', text: `Wiederhergestellt: Stand vom ${zeitpunkt(auswahl.neu.erstelltAm)}.` });
     } catch (e) {
       setzeMeldung({ art: 'fehler', text: e instanceof SicherungsFehler ? e.message : 'Das Wiederherstellen hat nicht geklappt. Deine bisherigen Daten sind unverändert.' });

@@ -6,4 +6,11 @@ export const SCHWELLEN = {
   laeufeFuerVergleich: 2,
   /** Nach so vielen Tagen erinnert die App an eine Sicherung. */
   tageBisSicherungErinnerung: 7,
+  /** Anteil der Sätze, der in leichteren Wochen übrig bleibt (etwa 40 % weniger). */
+  saetzeInLeichterenWochen: 0.6,
+  /** Schwerstes Gewicht, das Hantelrack und Gewichtsblock anbieten. Von Hand geht mehr. */
+  schwersteKurzhantelKg: 50,
+  schwersterBlockKg: 300,
+  /** Außerhalb dieses Tempos (Sek. pro km) fragt die Laufeingabe nach. */
+  tempoPlausibelSek: [150, 900],
 } as const;

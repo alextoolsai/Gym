@@ -1,12 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Symbol } from './bausteine/Symbol';
+import { useHeute } from './bausteine/daten';
+import { db } from './db/db';
+import { legeUebungenAn, starteWorkout } from './db/training';
 import { Analyse } from './bereiche/Analyse';
+import { Einheit } from './bereiche/Einheit';
 import { Heute } from './bereiche/Heute';
+import { LaufEingabe } from './bereiche/LaufEingabe';
 import { Mehr } from './bereiche/Mehr';
 import { Plan } from './bereiche/Plan';
 import { Uebungen } from './bereiche/Uebungen';
-import type { Bereich, Koerperbereich } from './bereiche/typen';
+import type { Aktionen, Bereich, Koerperbereich } from './bereiche/typen';
+
+// Die 3D-Geräte laden erst mit dem Workout, damit die App schnell startet.
+const ladeWorkout = () => import('./bereiche/Workout');
+const Workout = lazy(ladeWorkout);
 
 const BEREICHE: [Bereich, string][] = [['heute', 'Heute'], ['plan', 'Plan'], ['uebungen', 'Übungen'], ['analyse', 'Analyse'], ['mehr', 'Mehr']];
 const ausAdresse = (): Bereich => BEREICHE.find(([b]) => `#${b}` === location.hash)?.[0] ?? 'heute';
@@ -15,16 +24,22 @@ export function App() {
   const [bereich, setzeBereich] = useState<Bereich>(ausAdresse);
   const [koerper, setzeKoerper] = useState<Koerperbereich>('beine');
   const [offlineBereit, setzeOfflineBereit] = useState(false);
+  const [workoutId, setzeWorkoutId] = useState<string>();
+  const [einheitId, setzeEinheitId] = useState<string>();
+  const [laufEingabe, setzeLaufEingabe] = useState<Parameters<Aktionen['trageLaufEin']>[0]>();
+  const heute = useHeute();
   const inhalt = useRef<HTMLElement>(null);
   const { needRefresh: [neueVersion], updateServiceWorker } = useRegisterSW();
 
   useEffect(() => {
+    void legeUebungenAn(db).catch(() => {});
+    const vorladen = setTimeout(() => void ladeWorkout().catch(() => {}), 1500);
     const wechsel = () => setzeBereich(ausAdresse());
     addEventListener('hashchange', wechsel);
     // Bittet das Gerät, die Trainingsdaten nicht automatisch aufzuräumen.
     void navigator.storage?.persist?.().catch(() => {});
     void navigator.serviceWorker?.ready.then(() => setzeOfflineBereit(true));
-    return () => removeEventListener('hashchange', wechsel);
+    return () => { clearTimeout(vorladen); removeEventListener('hashchange', wechsel); };
   }, []);
 
   function gehe(b: Bereich) {
@@ -33,6 +48,18 @@ export function App() {
     inhalt.current?.scrollTo(0, 0);
   }
 
+  const aktionen: Aktionen = {
+    gehe,
+    starte: (e) => {
+      if (e.lauf) { setzeEinheitId(undefined); setzeLaufEingabe({ einheit: e }); return; }
+      void starteWorkout(db, e, new Date()).then(aktionen.setzeFort);
+    },
+    setzeFort: (id) => { setzeEinheitId(undefined); setzeWorkoutId(id); },
+    zeigeEinheit: setzeEinheitId,
+    trageLaufEin: (v) => { setzeEinheitId(undefined); setzeLaufEingabe(v); },
+  };
+
+  if (workoutId) return <Suspense fallback={<div className="workout" />}><Workout id={workoutId} schliesse={() => setzeWorkoutId(undefined)} /></Suspense>;
   return (
     <>
       <main className="app" ref={inhalt}>
@@ -40,8 +67,8 @@ export function App() {
           <aside className="karte hinweis"><p>Eine neue Version ist da.</p><button onClick={() => void updateServiceWorker(true)}>Aktualisieren</button></aside>
         )}
         <div className="bereich" key={bereich}>
-          {bereich === 'heute' && <Heute gehe={gehe} zeigeAnalyse={(k) => { setzeKoerper(k); gehe('analyse'); }} />}
-          {bereich === 'plan' && <Plan />}
+          {bereich === 'heute' && <Heute {...aktionen} heute={heute} zeigeAnalyse={(k) => { setzeKoerper(k); gehe('analyse'); }} />}
+          {bereich === 'plan' && <Plan {...aktionen} heute={heute} />}
           {bereich === 'uebungen' && <Uebungen />}
           {bereich === 'analyse' && <Analyse koerper={koerper} setzeKoerper={setzeKoerper} />}
           {bereich === 'mehr' && <Mehr offlineBereit={offlineBereit} />}
@@ -52,6 +79,8 @@ export function App() {
           <button key={b} aria-current={b === bereich ? 'page' : undefined} onClick={() => gehe(b)}><Symbol name={b} />{name}</button>
         ))}
       </nav>
+      {einheitId && <Einheit {...aktionen} key={einheitId} id={einheitId} schliesse={() => setzeEinheitId(undefined)} />}
+      {laufEingabe && <LaufEingabe {...laufEingabe} heute={heute} schliesse={() => setzeLaufEingabe(undefined)} />}
     </>
   );
 }

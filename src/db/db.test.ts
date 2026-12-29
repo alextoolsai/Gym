@@ -12,8 +12,8 @@ afterEach(async () => { await a.delete(); await b.delete(); });
 const JETZT = new Date('2026-12-29T20:00:00Z');
 
 async function fuelle(db: GymDatenbank) {
-  await db.workouts.add({ id: 'w1', datum: '2026-12-22', begonnenAm: '2026-12-22T17:00:00Z', status: 'abgeschlossen', unterwegs: false, leichtereWoche: false, notiz: 'Größe „ä“' });
-  await db.saetze.add({ id: 's1', workoutId: 'w1', uebungId: 'u1', nummer: 1, gewichtKg: 61.7, wiederholungen: 8, reserve: 2 });
+  await db.workouts.add({ id: 'w1', datum: '2026-12-22', begonnenAm: '2026-12-22T17:00:00Z', status: 'abgeschlossen', unterwegs: false, leichtereWoche: false, titel: 'Kraft A', uebungen: [], position: 0, notiz: 'Größe „ä“' });
+  await db.saetze.add({ id: 's1', workoutId: 'w1', uebungId: 'u1', nummer: 1, gewichtKg: 61.7, wiederholungen: 8, reserve: 2, gespeichertAm: '2026-12-22T17:05:00Z' });
   await db.laeufe.add({ id: 'l1', datum: '2026-12-24', typ: 'tempo', distanzKm: 8, dauerSek: 2816, paceSekProKm: 352, test: false });
   await db.messwerte.add({ id: 'm1', datum: '2026-12-20', art: 'seitenfoto', foto: new Blob([new Uint8Array([0, 128, 255, 10])], { type: 'image/jpeg' }) });
   await setzeEinstellung(db, 'stangeKg', 15);

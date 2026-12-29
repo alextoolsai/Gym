@@ -1,9 +1,50 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { usePlan, useUebungen } from '../bausteine/daten';
 import { db, ersterEintrag, leseEinstellung } from '../db/db';
+import { laufendesWorkout } from '../db/training';
+import { tagName } from '../regeln/datum';
+import { Symbol } from '../bausteine/Symbol';
 import { sicherungFaellig, tageSeit } from '../regeln/sicherungErinnerung';
-import { KOERPERBEREICHE, type Bereich, type Koerperbereich } from './typen';
+import { geschaetzteMinuten, laufHinweis, laufText, schlageVor } from '../regeln/training';
+import { PlanStart } from './PlanStart';
+import { KOERPERBEREICHE, type Aktionen, type Koerperbereich } from './typen';
 
-export function Heute({ gehe, zeigeAnalyse }: { gehe: (b: Bereich) => void; zeigeAnalyse: (k: Koerperbereich) => void }) {
+function Einheit({ heute, starte, setzeFort, zeigeEinheit }: Aktionen & { heute: string }) {
+  const stand = usePlan(), uebungen = useUebungen();
+  const lage = useLiveQuery(async () => {
+    const offen = await laufendesWorkout(db);
+    return {
+      offen, saetze: offen ? await db.saetze.where('workoutId').equals(offen.id).count() : 0,
+      heuteTrainiert: !!(await db.laeufe.where('datum').equals(heute).count())
+        || (await db.workouts.where('datum').equals(heute).toArray()).some((w) => w.status === 'abgeschlossen'),
+    };
+  }, [heute]);
+  if (!stand || !lage || !uebungen) return null;
+  if (lage.offen) {
+    const w = lage.offen;
+    return (
+      <section className="karte">
+        <h2>{w.titel}</h2>
+        <p className="leise">{w.datum === heute ? 'Läuft gerade' : `Offen seit ${tagName(w.datum)}`}, {lage.saetze === 1 ? '1 Satz' : `${lage.saetze} Sätze`} gespeichert.</p>
+        <button className="knopf" onClick={() => setzeFort(w.id)}>Fortsetzen</button>
+      </section>
+    );
+  }
+  if (!stand.plan) return <PlanStart heute={heute} />;
+  const v = schlageVor({ ...stand, heute, heuteTrainiert: lage.heuteTrainiert }), e = v.einheit;
+  if (!e) return <section className="karte"><h2>{v.grund}</h2><p className="leise">Zwölf Wochen liegen hinter dir. Deine Daten bleiben gespeichert.</p></section>;
+  const spaeter = v.art === 'naechste';
+  return (
+    <section className="karte">
+      <button className="kopf" onClick={() => zeigeEinheit(e.id)}><h2>{e.titel}</h2><Symbol name="info" /></button>
+      <p className="leise">{v.grund} {e.lauf ? `${laufText(e.lauf)}.` : `${e.uebungen.length} Übungen, etwa ${geschaetzteMinuten(e.uebungen, uebungen)} Min.`}{e.leichter ? ' Leichtere Woche.' : ''}</p>
+      {e.lauf && !spaeter && laufHinweis(e.lauf) && <p className="leise">{laufHinweis(e.lauf)}</p>}
+      <button className={`knopf${spaeter ? ' zweit' : ''}`} onClick={() => starte(e)}>{e.lauf ? 'Lauf eintragen' : spaeter ? 'Schon jetzt starten' : 'Starten'}</button>
+    </section>
+  );
+}
+
+export function Heute({ zeigeAnalyse, ...aktionen }: Aktionen & { heute: string; zeigeAnalyse: (k: Koerperbereich) => void }) {
   const lage = useLiveQuery(async () => ({
     ersterEintrag: await ersterEintrag(db),
     letzteSicherung: await leseEinstellung(db, 'letzteSicherung'),
@@ -15,7 +56,7 @@ export function Heute({ gehe, zeigeAnalyse }: { gehe: (b: Bereich) => void; zeig
       {lage && sicherungFaellig({ ...lage, jetzt }) && (
         <aside className="karte hinweis">
           <p>{lage.letzteSicherung ? `Letzte Sicherung vor ${tageSeit(lage.letzteSicherung, jetzt)} Tagen.` : 'Deine Daten sind noch nicht gesichert.'}</p>
-          <button onClick={() => gehe('mehr')}>Sichern</button>
+          <button onClick={() => aktionen.gehe('mehr')}>Sichern</button>
         </aside>
       )}
       <section className="urteile" aria-label="Fortschritt">
@@ -40,10 +81,7 @@ export function Heute({ gehe, zeigeAnalyse }: { gehe: (b: Bereich) => void; zeig
           ))}
         </ul>
       </section>
-      <section className="karte">
-        <h2>Noch kein Training geplant</h2>
-        <p className="leise">Hier steht bald deine Einheit für heute, mit Begründung und Startknopf.</p>
-      </section>
+      <Einheit {...aktionen} />
     </>
   );
 }
