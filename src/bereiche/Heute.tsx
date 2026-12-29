@@ -6,19 +6,21 @@ import type { Urteil } from '../regeln/analyse';
 import { laufUrteil } from '../regeln/ausdauer';
 import { SCHWELLEN } from '../regeln/schwellen';
 import { treue } from '../regeln/treue';
-import { usePlan, useUebungen } from '../bausteine/daten';
+import { useEinstellungen, usePlan, useUebungen } from '../bausteine/daten';
 import { db, ersterEintrag, leseEinstellung } from '../db/db';
 import { laufendesWorkout } from '../db/training';
 import { tagName } from '../regeln/datum';
 import { Symbol } from '../bausteine/Symbol';
 import { sicherungFaellig, tageSeit } from '../regeln/sicherungErinnerung';
 import { geschaetzteMinuten, laufHinweis, laufText, schlageVor } from '../regeln/training';
+import { Unterwegs } from '../bausteine/Unterwegs';
+import { fuerUnterwegs } from '../regeln/uebungen';
 import { PlanStart } from './PlanStart';
 import { begruendung, urteilstitel } from './Analyse';
 import type { Aktionen, Analysebereich } from './typen';
 
 function Einheit({ heute, starte, setzeFort, zeigeEinheit }: Aktionen & { heute: string }) {
-  const stand = usePlan(), uebungen = useUebungen();
+  const stand = usePlan(), uebungen = useUebungen(), unterwegs = useEinstellungen()?.unterwegs;
   const lage = useLiveQuery(async () => {
     const offen = await laufendesWorkout(db);
     return {
@@ -45,8 +47,9 @@ function Einheit({ heute, starte, setzeFort, zeigeEinheit }: Aktionen & { heute:
   return (
     <section className="karte">
       <button className="kopf" onClick={() => zeigeEinheit(e.id)}><h2>{e.titel}</h2><Symbol name="info" /></button>
-      <p className="leise">{v.grund} {e.lauf ? `${laufText(e.lauf)}.` : `${e.uebungen.length} Übungen, etwa ${geschaetzteMinuten(e.uebungen, uebungen)} Min.`}{e.leichter ? ' Leichtere Woche.' : ''}</p>
+      <p className="leise">{v.grund} {e.lauf ? `${laufText(e.lauf)}.` : `${e.uebungen.length} Übungen, etwa ${geschaetzteMinuten(unterwegs ? fuerUnterwegs(e.uebungen, uebungen) : e.uebungen, uebungen)} Min.`}{e.leichter ? ' Leichtere Woche.' : ''}</p>
       {e.lauf && !spaeter && laufHinweis(e.lauf) && <p className="leise">{laufHinweis(e.lauf)}</p>}
+      {!e.lauf && <Unterwegs />}
       <button className={`knopf${spaeter ? ' zweit' : ''}`} onClick={() => starte(e)}>{e.lauf ? 'Lauf eintragen' : spaeter ? 'Schon jetzt starten' : 'Starten'}</button>
     </section>
   );

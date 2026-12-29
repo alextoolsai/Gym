@@ -44,7 +44,7 @@ export class GymDatenbank extends Dexie {
 
 export const db = new GymDatenbank();
 
-export const VORGABEN = { stangeKg: 20, kurzhantelSchrittKg: 2, scheibe25: false };
+export const VORGABEN = { stangeKg: 20, kurzhantelSchrittKg: 2, scheibe25: false, unterwegs: false };
 
 export async function leseEinstellung<K extends keyof EinstellungsWerte>(
   datenbank: GymDatenbank, id: K,

@@ -1,8 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Blatt } from '../bausteine/Blatt';
-import { useUebungen } from '../bausteine/daten';
+import { useEinstellungen, useUebungen } from '../bausteine/daten';
 import { Loeschen } from '../bausteine/Loeschen';
 import { Symbol } from '../bausteine/Symbol';
+import { Unterwegs } from '../bausteine/Unterwegs';
+import { fuerUnterwegs } from '../regeln/uebungen';
 import { Zusammenfassung } from '../bausteine/Zusammenfassung';
 import { db } from '../db/db';
 import { laufendesWorkout, loescheWorkout, nimmAusfallZurueck, verschiebe } from '../db/training';
@@ -14,7 +16,7 @@ import type { Aktionen } from './typen';
 
 /** Details zu einer Planeinheit: Inhalt, Tag wechseln, starten oder Ergebnis ansehen. */
 export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin, trageAusfallEin, bearbeite, heute }: Aktionen & { id: string; heute: string; schliesse: () => void }) {
-  const uebungen = useUebungen();
+  const uebungen = useUebungen(), unterwegs = useEinstellungen()?.unterwegs;
   const d = useLiveQuery(async () => ({
     e: await db.planeinheiten.get(id),
     workout: (await db.workouts.where('planeinheitId').equals(id).toArray()).find((w) => w.status === 'abgeschlossen'),
@@ -54,8 +56,9 @@ export function Einheit({ id, schliesse, starte, setzeFort, trageLaufEin, trageA
       {e.lauf ? (
         <div className="absatz"><p className="gross">{laufText(e.lauf)}</p>{laufHinweis(e.lauf) && <p className="leise">{laufHinweis(e.lauf)}</p>}</div>
       ) : (
-        <dl className="liste">{e.uebungen.map((v) => <div key={v.uebungId}><dt>{uebungen.get(v.uebungId)?.name}</dt><dd>{vorgabeText(v, uebungen.get(v.uebungId))}</dd></div>)}</dl>
+        <dl className="liste">{(unterwegs ? fuerUnterwegs(e.uebungen, uebungen) : e.uebungen).map((v) => <div key={v.uebungId}><dt>{uebungen.get(v.uebungId)?.name}</dt><dd>{vorgabeText(v, uebungen.get(v.uebungId))}</dd></div>)}</dl>
       )}
+      {!e.lauf && <Unterwegs />}
       <h3>Anderer Tag</h3>
       <div className="tagwahl" role="group" aria-label="Tag wählen">
         {TAGE.map((name, i) => {

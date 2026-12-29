@@ -93,5 +93,5 @@ it('hält Vorgaben gültig', () => {
   expect(aendereVorgabe(v, 'bis', -1, 'gewicht')).toMatchObject({ von: 7, bis: 7 });
   expect(aendereVorgabe({ ...v, von: 30, bis: 45 }, 'bis', 1, 'sekunden').bis).toBe(50);
   for (const u of STARTUEBUNGEN) expect(standardVorgabe(u).uebungId).toBe(u.id);
-  expect(standardVorgabe({ id: 'kniebeuge', messart: 'gewicht' })).toEqual(KRAFT[1]!.uebungen[0]);
+  expect(standardVorgabe(STARTUEBUNGEN[0]!)).toEqual(KRAFT[1]!.uebungen[0]);
 });

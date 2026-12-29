@@ -115,6 +115,7 @@ describe('Ausdauer', () => {
   });
   it('zählt Bewegung der letzten 7 Tage', () => {
     expect(bewegung([l('2027-02-04', 'locker', 3, 400), l('2027-02-03', 'locker', 9, 400), l('2027-02-10', 'locker', 2, 600)], [], HEUTE)).toEqual({ laufMinuten: 30, krafttage: 0 });
+    expect(bewegung([], [], HEUTE, [{ datum: '2027-02-09', sek: 1200 }, { datum: '2027-01-09', sek: 1200 }]).laufMinuten).toBe(10);
   });
 });
 

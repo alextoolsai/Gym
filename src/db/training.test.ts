@@ -1,3 +1,6 @@
+import { KRAFT } from '../daten/plan';
+import { STARTUEBUNGEN } from '../daten/uebungen';
+import { UEBUNGEN } from '../daten/katalog';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { GymDatenbank } from './db';
@@ -14,12 +17,25 @@ beforeEach(async () => { db = new GymDatenbank(`t${++nr}`); await legeUebungenAn
 afterEach(() => db.delete());
 const alle = async () => planeinheiten(db, (await aktiverPlan(db))!.id);
 
-it('legt Übungen nur einmal an und überschreibt keine Änderungen', async () => {
-  await db.uebungen.update('latzug', { abstufungKg: 1.25 });
-  await db.uebungen.delete('dead-bug');
+it('ergänzt die große Liste, ohne deine Einstellungen zu ändern', async () => {
+  // Stand vor der großen Liste: 20 Übungen, eine davon angepasst.
+  await db.uebungen.clear();
+  await db.uebungen.bulkAdd(STARTUEBUNGEN);
+  await db.uebungen.update('latzug', { abstufungKg: 1.25, geraetetyp: 'kurzhantel' });
   await legeUebungenAn(db);
-  expect(await db.uebungen.count()).toBe(20);
-  expect((await db.uebungen.get('latzug'))!.abstufungKg).toBe(1.25);
+  await legeUebungenAn(db);
+  expect(await db.uebungen.count()).toBe(UEBUNGEN.length);
+  expect(await db.uebungen.get('latzug')).toMatchObject({ abstufungKg: 1.25, geraetetyp: 'kurzhantel', alternativeUnterwegsId: 'latziehen-bauchlage' });
+});
+
+it('startet unterwegs ohne Geräte und lässt den Plan unverändert', async () => {
+  await legeUebungenAn(db);
+  const e = { id: 'e', planId: 'p', woche: 1, tag: 1, typ: 'kraft' as const, titel: 'B', uebungen: KRAFT[1]!.uebungen, datum: '2027-01-05', optional: false, leichter: false };
+  await db.planeinheiten.add(e);
+  const w = (await db.workouts.get(await starteWorkout(db, e, new Date(2027, 0, 5, 9), true)))!;
+  expect(w.unterwegs).toBe(true);
+  expect(w.uebungen[0]).toMatchObject({ uebungId: 'split-squat-ohne', saetze: 3 });
+  expect((await db.planeinheiten.get('e'))!.uebungen).toEqual(KRAFT[1]!.uebungen);
 });
 
 it('legt keinen zweiten Plan an', async () => {

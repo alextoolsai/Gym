@@ -3,7 +3,7 @@ import { useAnalyse, type AnalyseDaten } from '../bausteine/analyse';
 import { Marke, prozentText, Wochensaeulen } from '../bausteine/Diagramme';
 import { Figur } from '../bausteine/Figur';
 import { Symbol } from '../bausteine/Symbol';
-import { TEILBEREICHE, type Teilbereich } from '../daten/uebungen';
+import { TEILBEREICHE, ZUSATZMUSKELN, type Teilbereich } from '../daten/uebungen';
 import type { Lauf, Uebung } from '../db/typen';
 import { bereichsurteil, letzteWochen, saetzeJeMuskel, type Bereichsurteil, type Lage } from '../regeln/analyse';
 import { laufUrteil } from '../regeln/ausdauer';
@@ -58,8 +58,9 @@ function Ganz({ daten, heute, waehle }: { daten: AnalyseDaten; heute: string; wa
 
 function Teil({ k, daten, heute }: { k: Teilbereich; daten: AnalyseDaten; heute: string }) {
   const [offen, setzeOffen] = useState<Uebung>();
-  const b = daten.teile[k], lagen = daten.im(k), muskeln: readonly string[] = TEILBEREICHE[k].muskeln;
+  const b = daten.teile[k], lagen = daten.im(k), alleMuskeln: readonly string[] = TEILBEREICHE[k].muskeln;
   const wochen = letzteWochen(heute, 8).map((mo) => saetzeJeMuskel(daten.sitzungen, daten.uebungen, mo, plusTage(mo, 6)));
+  const muskeln = alleMuskeln.filter((m) => !ZUSATZMUSKELN.includes(m) || wochen.some((w) => w.has(m)));
   const hoechstens = Math.max(1, ...wochen.flatMap((w) => muskeln.map((m) => w.get(m) ?? 0)));
   return (
     <>

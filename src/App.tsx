@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Symbol } from './bausteine/Symbol';
 import { useHeute } from './bausteine/daten';
-import { db } from './db/db';
+import { db, leseEinstellung } from './db/db';
 import { legeUebungenAn, starteWorkout } from './db/training';
 import { AusfallBlatt, Pflichtabfrage } from './bereiche/Ausfall';
 import { richteEinenLaufEin, richteJahreswechselEin, richteRueckenstartEin } from './db/uebergang';
@@ -65,7 +65,7 @@ export function App() {
     gehe,
     starte: (e) => {
       if (e.lauf) { setzeEinheitId(undefined); setzeLaufEingabe({ einheit: e }); return; }
-      void starteWorkout(db, e, new Date()).then(aktionen.setzeFort);
+      void leseEinstellung(db, 'unterwegs').then((unterwegs) => starteWorkout(db, e, new Date(), !!unterwegs)).then(aktionen.setzeFort);
     },
     setzeFort: (id) => { setzeEinheitId(undefined); setzeWorkoutId(id); },
     zeigeEinheit: setzeEinheitId,

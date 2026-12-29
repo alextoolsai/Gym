@@ -45,9 +45,10 @@ export function laufUrteil(laeufe: Lauf[], heute: string): (Trend & { typ: LaufT
   return undefined;
 }
 
-/** Bewegung der letzten 7 Tage nach WHO. Laufen gilt als hohe Anstrengung, sehr langsames zählt halb. */
-export function bewegung(laeufe: Lauf[], workouts: Workout[], heute: string): { laufMinuten: number; krafttage: number } {
+/** Bewegung der letzten 7 Tage nach WHO. Laufen gilt als hohe Anstrengung, sehr langsames und Ausdauergeräte zählen halb. */
+export function bewegung(laeufe: Lauf[], workouts: Workout[], heute: string, geraete: { datum: string; sek: number }[] = []): { laufMinuten: number; krafttage: number } {
   const ab = plusTage(heute, -6), drin = (d: string) => d >= ab && d <= heute;
   const sek = laeufe.filter((l) => drin(l.datum)).reduce((a, l) => a + l.dauerSek * (l.paceSekProKm >= SCHWELLEN.gehenAbSekProKm ? 0.5 : 1), 0);
-  return { laufMinuten: Math.round(sek / 60), krafttage: new Set(workouts.filter((w) => w.status === 'abgeschlossen' && drin(w.datum)).map((w) => w.datum)).size };
+  const ruhig = geraete.filter((g) => drin(g.datum)).reduce((a, g) => a + g.sek / 2, 0);
+  return { laufMinuten: Math.round((sek + ruhig) / 60), krafttage: new Set(workouts.filter((w) => w.status === 'abgeschlossen' && drin(w.datum)).map((w) => w.datum)).size };
 }

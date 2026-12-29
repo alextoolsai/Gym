@@ -135,6 +135,8 @@ export interface EinstellungsWerte {
   geburtsjahr: number;
   /** Nur für die Vergleichstabellen von Bauchumfang und VO₂max. */
   geschlecht: 'm' | 'w';
+  /** Workouts starten mit Übungen ohne Geräte. */
+  unterwegs: boolean;
   stangeKg: number;
   kurzhantelSchrittKg: number;
   scheibe25: boolean;

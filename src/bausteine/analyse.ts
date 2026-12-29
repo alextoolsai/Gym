@@ -4,6 +4,7 @@ import { TEILBEREICHE, type Teilbereich } from '../daten/uebungen';
 import { db } from '../db/db';
 import { bereichsurteil, gewichtsverlauf, sitzungen, uebungsTrend, type Bereichsurteil, type UebungsLage } from '../regeln/analyse';
 import { SCHWELLEN } from '../regeln/schwellen';
+import { istKraft } from '../regeln/uebungen';
 import { useUebungen } from './daten';
 
 /** Alles, was „Heute“ und „Analyse“ für ihre Urteile brauchen. */
@@ -20,7 +21,7 @@ export function useAnalyse(heute: string) {
     const gewicht = gewichtsverlauf(roh.messwerte), alle = sitzungen(roh.workouts, roh.saetze);
     const lagen: UebungsLage[] = [...alle].flatMap(([id, liste]) => {
       const uebung = uebungen.get(id);
-      return uebung ? [{ uebung, lage: uebungsTrend(liste, uebung, gewicht, heute) }] : [];
+      return uebung && istKraft(uebung) ? [{ uebung, lage: uebungsTrend(liste, uebung, gewicht, heute) }] : [];
     }).sort((a, b) => a.uebung.name.localeCompare(b.uebung.name, 'de'));
     const im = (k: Teilbereich) => lagen.filter((x) => (TEILBEREICHE[k].muskeln as readonly string[]).includes(x.uebung.muskelgruppen[0]!));
     return {

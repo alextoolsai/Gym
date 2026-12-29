@@ -43,7 +43,7 @@ export function UebungsVerlauf({ u, daten, heute, schliesse }: { u: Uebung; date
         <>
           <p className="grosswert">{text(punkt.wert)}</p>
           <Linie name={u.name} punkte={punkte} einheit={text} gewaehlt={punkt.id} waehle={waehle} />
-          <p className="leise klein">{METHODE[w.methode]}{punkte.some((p) => p.hohl) ? ' Hohle Punkte sind leichtere Wochen und zählen nicht für den Trend.' : ''}</p>
+          <p className="leise klein">{METHODE[w.methode]}{punkte.some((p) => p.hohl) ? ' Hohle Punkte sind leichtere Wochen oder unterwegs und zählen nicht für den Trend.' : ''}</p>
         </>
       )}
       {jetzt && <><h3>{tagKurz(jetzt.datum)}</h3><p>{jetzt.saetze.map((s) => satzText(s, u)).join(', ')}</p></>}

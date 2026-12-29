@@ -7,7 +7,7 @@ import { aendereEinheit, legeEinheitAn, streicheAbJetzt } from '../db/planung';
 import type { Planeinheit, Uebung, UebungsVorgabe } from '../db/typen';
 import { montagVon, plusTage, TAGE, tagKurz, wochentag } from '../regeln/datum';
 import { aendereVorgabe, beinHinweis, GRENZEN, standardVorgabe, vorlageVon, type Feld } from '../regeln/planung';
-import { zahl } from '../regeln/text';
+import { zahl, zeitText } from '../regeln/text';
 import { geschaetzteMinuten, vorgabeText } from '../regeln/training';
 import { Uebungswahl } from './Uebungswahl';
 
@@ -24,7 +24,7 @@ function Zeile({ v, u, offen, erste, letzte, klappe, setze, schiebe, tausche, en
   v: UebungsVorgabe; u: Uebung | undefined; offen: boolean; erste: boolean; letzte: boolean;
   klappe: () => void; setze: (v: UebungsVorgabe) => void; schiebe: (r: 1 | -1) => void; tausche: () => void; entferne: () => void;
 }) {
-  const art = u?.messart ?? 'gewicht', einheit = art === 'sekunden' ? 'Sek.' : 'Wdh.';
+  const art = u?.messart ?? 'gewicht', text = (n: number) => (art === 'sekunden' ? zeitText(n) : `${n} Wdh.`);
   const stelle = (f: Feld) => (r: 1 | -1) => setze(aendereVorgabe(v, f, r, art));
   return (
     <li className={offen ? 'offen' : undefined}>
@@ -32,8 +32,8 @@ function Zeile({ v, u, offen, erste, letzte, klappe, setze, schiebe, tausche, en
       {offen && (
         <div className="feinheiten">
           <Schritte name="Sätze" text={`${v.saetze}`} aendere={stelle('saetze')} />
-          <Schritte name="Mindestens" text={`${v.von} ${einheit}`} aendere={stelle('von')} />
-          <Schritte name="Höchstens" text={`${v.bis} ${einheit}`} aendere={stelle('bis')} />
+          <Schritte name="Mindestens" text={text(v.von)} aendere={stelle('von')} />
+          <Schritte name="Höchstens" text={text(v.bis)} aendere={stelle('bis')} />
           <div className="werkzeuge">
             <button aria-label="Nach oben" disabled={erste} onClick={() => schiebe(-1)}><Symbol name="hoch" /></button>
             <button aria-label="Nach unten" disabled={letzte} onClick={() => schiebe(1)}><Symbol name="runter" /></button>

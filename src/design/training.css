@@ -80,8 +80,9 @@ input[type="date"] { min-height: var(--tipp); border: 0; background: var(--akzen
 .workout > * { flex: none; }
 .workout::before { content: ""; position: absolute; inset: 0 0 auto; height: 560px; z-index: -1; pointer-events: none; background: radial-gradient(110% 58% at 50% 42%, var(--schimmer), transparent 78%); }
 .oben { display: grid; grid-template-columns: 44px 1fr 60px; gap: var(--a2); align-items: center; padding: 0 var(--a4); height: 48px; }
-.fortschritt { display: flex; }
-.fortschritt button { flex: 1; height: var(--tipp); display: grid; align-items: center; }
+.fortschritt { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.fortschritt::-webkit-scrollbar { display: none; }
+.fortschritt button { flex: 1 0 var(--tipp); height: var(--tipp); display: grid; align-items: center; }
 .fortschritt i { display: block; margin: 0 2.5px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--text) 18%, transparent); overflow: hidden; transition: height var(--schnell); }
 .fortschritt [aria-current] i { height: 9px; border-radius: 5px; }
 .fortschritt u { display: block; height: 100%; background: var(--akzent); transition: width var(--weich) var(--kurve); }
@@ -244,3 +245,31 @@ input[type="date"] { min-height: var(--tipp); border: 0; background: var(--akzen
 .angabe input { width: 6.5em; min-height: var(--tipp); padding: 0 var(--a3); border: 0; border-radius: var(--r-klein); background: var(--akzent-weich); color: var(--text); font: inherit; text-align: right; font-variant-numeric: tabular-nums; }
 .angabe input::placeholder { color: var(--text-leise); }
 .angabe > .leise { width: 1.6em; }
+
+/* ---------- Übungsliste mit Suche und Filtern ---------- */
+.suche { position: relative; }
+.suche .textfeld { margin: 0; padding-right: 52px; background: var(--glas); box-shadow: 0 0 0 0.5px var(--glasrand); -webkit-appearance: none; appearance: none; }
+.suche button { position: absolute; right: 4px; top: 4px; width: var(--tipp); height: var(--tipp); display: grid; place-items: center; color: var(--text-leise); }
+.filter, .auswahlknoepfe.reihe { display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--a3) * -1); padding: var(--a2) var(--a3); }
+.filter::-webkit-scrollbar, .auswahlknoepfe.reihe::-webkit-scrollbar { display: none; }
+.filter button { flex: 1 0 auto; min-height: var(--tipp); padding: 0 var(--a3); border-radius: var(--r-rund); display: flex; align-items: center; justify-content: center; gap: var(--a1); background: var(--glas); box-shadow: 0 0 0 0.5px var(--glasrand); font-size: 0.9375rem; font-weight: var(--mittel); }
+.filter span, .reihe button { white-space: nowrap; }
+.auswahlknoepfe.reihe button { flex: none; }
+.filter .symbol { font-size: 0.75rem; }
+.filter .aktiv { background: var(--akzent); color: var(--auf-akzent); }
+.filterfeld { margin: var(--a2) 0 0; }
+.waehlbar { display: flex; justify-content: center; gap: var(--a5); margin: 0 0 var(--a2); --s0: color-mix(in srgb, var(--text) 15%, transparent); }
+.waehlbar svg { height: clamp(220px, 34dvh, 280px); max-width: 46%; }
+.waehlbar .muskel { transition: fill var(--schnell); cursor: pointer; }
+.auswahlknoepfe:not(.reihe) { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.auswahlknoepfe button { min-height: var(--tipp); min-width: var(--tipp); padding: 0 14px; border-radius: var(--r-rund); background: var(--glas); box-shadow: 0 0 0 0.5px var(--glasrand); font-size: 0.9375rem; font-weight: var(--mittel); }
+.auswahlknoepfe [aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); }
+.treffer { display: flex; align-items: center; justify-content: space-between; min-height: var(--tipp); padding: 0 var(--a3); }
+.treffer button { min-height: var(--tipp); padding: 0 var(--a2); color: var(--akzent); font-weight: var(--mittel); }
+.abschnitt li { content-visibility: auto; contain-intrinsic-height: 61px; }
+.blatt .suche { margin-top: var(--a3); }
+.blatt .suche .textfeld, .blatt .filter button:not(.aktiv), .blatt .auswahlknoepfe button:not([aria-pressed="true"]) { background: var(--akzent-weich); box-shadow: none; }
+.blatt .karte { margin: 0 calc(var(--a2) * -1) var(--a3); padding: 0; background: none; box-shadow: none; border-radius: 0; }
+.textknopf.links { text-align: left; }
+.unterwegs { border-top: 0; margin-top: var(--a1); }
+.ohnegewicht b.lang { font-size: 6rem; }

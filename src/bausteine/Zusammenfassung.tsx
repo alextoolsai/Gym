@@ -26,7 +26,7 @@ export function Zusammenfassung({ workout }: { workout: Workout }) {
   return (
     <>
       {verglichen.length > 0 && <p className="absatz">{besser} von {verglichen.length} Übungen besser als beim letzten Mal.</p>}
-      {!zaehlt && <p className="leise absatz">Leichtere Woche: Weniger ist hier richtig, deshalb kein Vergleich.</p>}
+      {!zaehlt && <p className="leise absatz">{workout.unterwegs ? 'Unterwegs trainiert. Das zählt für Trainingstreue und Sätze, aber nicht für den Trend.' : 'Leichtere Woche: Weniger ist hier richtig, deshalb kein Vergleich.'}</p>}
       <dl className="liste">
         {zeilen.map(({ uebungId, u, saetze, bester, urteil }) => (
           <div key={uebungId}>

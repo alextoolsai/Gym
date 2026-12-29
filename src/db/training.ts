@@ -1,4 +1,5 @@
-import { STARTUEBUNGEN } from '../daten/uebungen';
+import { UEBUNGEN } from '../daten/katalog';
+import { fuerUnterwegs } from '../regeln/uebungen';
 import { erzeugePlan } from '../daten/plan';
 import { montagVon, tagVon } from '../regeln/datum';
 import type { GymDatenbank } from './db';
@@ -6,11 +7,15 @@ import type { Ausfall, AusfallGrund, Lauf, Plan, Planeinheit, Satz, Workout } fr
 
 const neueId = () => crypto.randomUUID();
 
-/** Legt fehlende Startübungen an. Vorhandene (auch von dir geänderte) bleiben unberührt. */
+/** Legt fehlende Übungen an. Vorhandene behalten deine Einstellungen und bekommen nur die Alternative für unterwegs. */
 export async function legeUebungenAn(db: GymDatenbank): Promise<void> {
   await db.transaction('rw', db.uebungen, async () => {
-    const da = new Set(await db.uebungen.toCollection().primaryKeys());
-    await db.uebungen.bulkAdd(STARTUEBUNGEN.filter((u) => !da.has(u.id)));
+    const da = new Map((await db.uebungen.toArray()).map((u) => [u.id, u]));
+    await db.uebungen.bulkAdd(UEBUNGEN.filter((u) => !da.has(u.id)));
+    for (const { id, alternativeUnterwegsId: neu } of UEBUNGEN) {
+      const alt = da.get(id);
+      if (neu && alt && alt.alternativeUnterwegsId !== neu) await db.uebungen.update(id, { alternativeUnterwegsId: neu });
+    }
   });
 }
 
@@ -80,15 +85,16 @@ export async function nimmAusfallZurueck(db: GymDatenbank, id: string): Promise<
 /* ---------- Workout ---------- */
 export const laufendesWorkout = (db: GymDatenbank): Promise<Workout | undefined> => db.workouts.where('status').equals('laufend').first();
 
-/** Startet ein Workout. Läuft schon eines, wird dieses fortgesetzt. */
-export async function starteWorkout(db: GymDatenbank, e: Planeinheit, jetzt: Date): Promise<string> {
-  return db.transaction('rw', db.workouts, async () => {
+/** Startet ein Workout, unterwegs mit Übungen ohne Geräte. Läuft schon eines, wird dieses fortgesetzt. */
+export async function starteWorkout(db: GymDatenbank, e: Planeinheit, jetzt: Date, unterwegs = false): Promise<string> {
+  return db.transaction('rw', db.workouts, db.uebungen, async () => {
     const offen = await laufendesWorkout(db);
     if (offen) return offen.id;
     const id = neueId();
     await db.workouts.add({
-      id, datum: tagVon(jetzt), begonnenAm: jetzt.toISOString(), planeinheitId: e.id, status: 'laufend', unterwegs: false,
-      leichtereWoche: e.leichter, titel: e.titel, uebungen: e.uebungen, position: 0,
+      id, datum: tagVon(jetzt), begonnenAm: jetzt.toISOString(), planeinheitId: e.id, status: 'laufend', unterwegs,
+      leichtereWoche: e.leichter, titel: e.titel, position: 0,
+      uebungen: unterwegs ? fuerUnterwegs(e.uebungen, new Map((await db.uebungen.toArray()).map((u) => [u.id, u]))) : e.uebungen,
     });
     return id;
   });

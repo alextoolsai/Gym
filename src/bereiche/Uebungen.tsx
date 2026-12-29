@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Blatt } from '../bausteine/Blatt';
 import { useUebungen } from '../bausteine/daten';
-import { Symbol } from '../bausteine/Symbol';
-import { GRUPPEN } from '../daten/uebungen';
+import { Uebungssuche } from '../bausteine/Uebungssuche';
 import { db } from '../db/db';
 import { letzteSaetze } from '../db/training';
 import type { Uebung } from '../db/typen';
 import { tagKurz } from '../regeln/datum';
 import { satzText } from '../regeln/training';
+import { NIVEAUS } from '../regeln/uebungen';
 
 const GERAETE = { langhantel: 'Langhantel', kurzhantel: 'Kurzhanteln', block: 'Gewichtsblock' } as const;
 
@@ -22,14 +22,16 @@ export function Anleitung({ u }: { u: Uebung }) {
   );
 }
 
-function Detail({ u, schliesse }: { u: Uebung; schliesse: () => void }) {
+function Detail({ u, alternative, zeige, schliesse }: { u: Uebung; alternative: Uebung | undefined; zeige: (id: string) => void; schliesse: () => void }) {
   const letztes = useLiveQuery(() => letzteSaetze(db, u.id), [u.id]);
   return (
     <Blatt titel={u.name} schliesse={schliesse}>
       <p className="leise">{u.muskelgruppen.join(', ')}</p>
+      <p className="leise">{u.equipment[0]}, Niveau: {NIVEAUS[u.niveau]}</p>
       <Anleitung u={u} />
+      {alternative && <><h3>Ohne Geräte</h3><button className="textknopf links" onClick={() => zeige(alternative.id)}>{alternative.name}</button></>}
       {letztes && <p className="absatz"><span className="leise">Zuletzt am {tagKurz(letztes.datum)}: </span>{letztes.saetze.map((s) => satzText(s, u)).join(', ')}</p>}
-      {u.messart === 'gewicht' && !u.hilfsgewicht && (
+      {u.messart === 'gewicht' && !u.hilfsgewicht && u.equipment[0] !== 'Kettlebell' && (
         <>
           <h3>Womit trainierst du sie?</h3>
           <div className="wahl umbruch links" role="group" aria-label="Gerät">
@@ -47,21 +49,12 @@ export function Uebungen() {
   const uebungen = useUebungen();
   const [offen, setzeOffen] = useState<string>();
   if (!uebungen) return null;
-  const alle = [...uebungen.values()], gewaehlt = offen && uebungen.get(offen);
+  const gewaehlt = offen && uebungen.get(offen);
   return (
     <>
-      <h1 className="titel">{alle.length} Übungen aus deinem Plan</h1>
-      {GRUPPEN.map(([name, muskeln]) => (
-        <section className="karte eng" key={name}>
-          <h2>{name}</h2>
-          <ul>
-            {alle.filter((u) => muskeln.includes(u.muskelgruppen[0]!)).sort((a, b) => a.name.localeCompare(b.name, 'de')).map((u) => (
-              <li key={u.id}><button className="eintrag" onClick={() => setzeOffen(u.id)}><span><b>{u.name}</b><span className="leise">{u.muskelgruppen[0]}, {u.equipment[0]}</span></span><Symbol name="vor" /></button></li>
-            ))}
-          </ul>
-        </section>
-      ))}
-      {gewaehlt && <Detail u={gewaehlt} schliesse={() => setzeOffen(undefined)} />}
+      <h1 className="titel">Übungen</h1>
+      <Uebungssuche uebungen={[...uebungen.values()]} waehle={(u) => setzeOffen(u.id)} symbol="vor" offen="muskel" />
+      {gewaehlt && <Detail u={gewaehlt} alternative={gewaehlt.alternativeUnterwegsId ? uebungen.get(gewaehlt.alternativeUnterwegsId) : undefined} zeige={setzeOffen} key={gewaehlt.id} schliesse={() => setzeOffen(undefined)} />}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import type { LaufVorgabe, Planeinheit, Satz, Uebung, UebungsVorgabe } from '../db/typen';
 import { montagVon, plusTage, tagName } from './datum';
 import { schwereBeine } from './planung';
-import { dauer, zahl } from './text';
+import { dauer, zahl, zeitText } from './text';
 
 /* ---------- Welche Einheit ist dran? ---------- */
 export interface Vorschlag {
@@ -54,12 +54,16 @@ export function fuelleVor({ vorgabe, heute, letztes, startKg }: {
 
 /* ---------- Texte ---------- */
 export function satzText(s: Satz, u: Pick<Uebung, 'hilfsgewicht'> | undefined): string {
-  const menge = s.sekunden !== undefined ? `${s.sekunden} Sek.` : `${s.wiederholungen ?? 0} Wdh.`;
+  const menge = s.sekunden !== undefined ? zeitText(s.sekunden) : `${s.wiederholungen ?? 0} Wdh.`;
   return s.gewichtKg === undefined ? menge : `${zahl(s.gewichtKg)} kg${u?.hilfsgewicht ? ' Hilfe' : ''} × ${s.wiederholungen ?? 0}`;
 }
+export function bereichText({ von, bis }: Pick<UebungsVorgabe, 'von' | 'bis'>, zeit: boolean): string {
+  if (!zeit) return von === bis ? `${von}` : `${von}–${bis}`;
+  if (von === bis) return zeitText(von);
+  return bis < 120 ? `${von}–${bis} Sek.` : von >= 60 && von % 60 === 0 && bis % 60 === 0 ? `${von / 60}–${bis / 60} Min.` : `${zeitText(von)} bis ${zeitText(bis)}`;
+}
 export function vorgabeText(v: UebungsVorgabe, u: Uebung | undefined): string {
-  const bereich = v.von === v.bis ? `${v.von}` : `${v.von}–${v.bis}`;
-  return `${v.saetze} × ${bereich}${u?.messart === 'sekunden' ? ' Sek.' : ''}${u?.jeSeite ? ' je Seite' : ''}`;
+  return `${v.saetze} × ${bereichText(v, u?.messart === 'sekunden')}${u?.jeSeite ? ' je Seite' : ''}`;
 }
 export function laufText(l: LaufVorgabe): string {
   const strecke = l.anzahl && l.anzahl > 1 ? `${l.anzahl} × ${zahl(l.km / l.anzahl)} km` : `${zahl(l.km)} km`;
@@ -76,7 +80,7 @@ export function laufHinweis(l: LaufVorgabe): string | undefined {
 export function geschaetzteMinuten(uebungen: UebungsVorgabe[], alle: ReadonlyMap<string, Uebung>): number {
   const sek = uebungen.reduce((a, v) => {
     const u = alle.get(v.uebungId);
-    return a + 90 + v.saetze * ((u?.pauseSek ?? 90) + (u?.jeSeite ? 80 : 45));
+    return a + 90 + v.saetze * ((u?.pauseSek ?? 90) + (u?.messart === 'sekunden' ? ((v.von + v.bis) / 2) * (u.jeSeite ? 2 : 1) : u?.jeSeite ? 80 : 45));
   }, 0);
   return Math.max(5, Math.round(sek / 300) * 5);
 }

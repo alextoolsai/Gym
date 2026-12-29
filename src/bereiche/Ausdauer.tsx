@@ -1,3 +1,4 @@
+import { istKraft } from '../regeln/uebungen';
 import type { AnalyseDaten } from '../bausteine/analyse';
 import { useEinstellungen } from '../bausteine/daten';
 import { Balken, Marke, prozentText, Skala, Wochensaeulen } from '../bausteine/Diagramme';
@@ -21,7 +22,10 @@ export function Ausdauer({ daten, heute, oeffneLauf }: { daten: AnalyseDaten; he
   const vo2 = aktuell?.wert ?? vo2max(AUSGANGSLAUF.km, AUSGANGSLAUF.sek);
   const alter = e.geburtsjahr ? Number(heute.slice(0, 4)) - e.geburtsjahr : undefined;
   const einstufung = alter !== undefined && e.geschlecht ? vo2Einstufung(vo2, alter, e.geschlecht) : undefined;
-  const b = bewegung(laeufe, workouts, heute);
+  // Ein Workout nur auf dem Fahrrad ist kein Krafttag.
+  const mitKraft = new Set([...daten.sitzungen].flatMap(([id, l]) => { const u = daten.uebungen.get(id); return u && istKraft(u) ? l.map((x) => x.workoutId) : []; }));
+  const geraete = [...daten.sitzungen].flatMap(([id, l]) => (daten.uebungen.get(id)?.art === 'ausdauer' ? l.map((x) => ({ datum: x.datum, sek: x.saetze.reduce((a, s) => a + (s.sekunden ?? 0), 0) })) : []));
+  const b = bewegung(laeufe, workouts.filter((w) => mitKraft.has(w.id)), heute, geraete);
   const km = letzteWochen(heute, 8).map((mo) => laeufe.filter((l) => l.datum >= mo && l.datum <= plusTage(mo, 6)).reduce((a, l) => a + l.distanzKm, 0));
   const locker = letzter && (letzter.typ === 'locker' || letzter.typ === 'lang');
   return (
@@ -53,9 +57,9 @@ export function Ausdauer({ daten, heute, oeffneLauf }: { daten: AnalyseDaten; he
       </section>
       <section className="karte">
         <h2>Bewegung in 7 Tagen</h2>
-        <Balken name="Laufen" wert={b.laufMinuten} ziel={SCHWELLEN.whoLaufMinuten} einheit="Min." />
+        <Balken name="Ausdauer" wert={b.laufMinuten} ziel={SCHWELLEN.whoLaufMinuten} einheit="Min." />
         <Balken name="Krafttraining" wert={b.krafttage} ziel={SCHWELLEN.whoKrafttage} einheit={b.krafttage === 1 ? 'Tag' : 'Tage'} />
-        <p className="leise klein">Die WHO empfiehlt pro Woche 75 Minuten anstrengende oder 150 Minuten mittlere Bewegung und an 2 Tagen Kraft. Radfahren und zügiges Gehen zählen auch, erfasst die App aber nicht. Lauf deshalb nicht mehr als geplant: Deine Knie gehen vor.</p>
+        <p className="leise klein">Die WHO empfiehlt pro Woche 75 Minuten anstrengende oder 150 Minuten mittlere Bewegung und an 2 Tagen Kraft. Ausdauergeräte im Workout zählen hier halb, weil sie meist weniger anstrengen. Radfahren und Gehen im Alltag kennt die App nicht. Lauf also nicht mehr als geplant: Deine Knie gehen vor.</p>
       </section>
     </>
   );

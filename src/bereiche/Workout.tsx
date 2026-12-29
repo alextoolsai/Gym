@@ -12,8 +12,9 @@ import { GeraeteBuehne } from '../geraete/GeraeteBuehne';
 import { liesZahl, tippeZahl, type Taste } from '../regeln/eingabe';
 import { gewichtsliste, naechsterIndex, naechsteStufe, passt, scheibenVorrat, stangenGewicht, zerlege } from '../regeln/gewichte';
 import { dauer, zahl } from '../regeln/text';
-import { fuelleVor, satzText } from '../regeln/training';
-import { standardVorgabe } from '../regeln/planung';
+import { bereichText, fuelleVor, satzText, vorgabeText } from '../regeln/training';
+import { istKraft } from '../regeln/uebungen';
+import { standardVorgabe, zeitSchritt } from '../regeln/planung';
 import { tauscheImWorkout } from '../db/planung';
 import { Anleitung } from './Uebungen';
 import { Uebungswahl } from './Uebungswahl';
@@ -62,7 +63,7 @@ function Stoppuhr({ sek, setze }: { sek: number; setze: (n: number) => void }) {
   const lauf = seit ? Math.max(0, Math.floor((jetzt - seit) / 1000)) : sek;
   return (
     <>
-      <b>{lauf}</b><span className="leise">Sekunden</span>
+      <b className={lauf >= 120 ? 'lang' : undefined}>{lauf < 120 ? lauf : dauer(lauf)}</b><span className="leise">{lauf < 120 ? 'Sekunden' : 'Minuten'}</span>
       <button className="uhr" onClick={() => { if (seit) { setze(Math.max(1, Math.round((Date.now() - seit) / 1000))); setzeSeit(undefined); } else { setzeJetzt(Date.now()); setzeSeit(Date.now()); } }}>{seit ? 'Stopp' : 'Stoppuhr starten'}</button>
     </>
   );
@@ -98,7 +99,7 @@ function UebungErfassen({ workout, vorgabe, u, geraet, heute, letztes, naechsteN
   const stufe = (r: 1 | -1) => setzeGewicht(naechsteStufe(gewicht, r, liste ? { liste } : { stangeKg: geraet.stangeKg }));
   const index = liste ? naechsterIndex(liste, gewicht) : 0;
   const gezeigt = liste ? liste[index]! : stangenGewicht(scheiben, geraet.stangeKg);
-  const einheit = aufZeit ? 'Sek.' : 'Wdh.', schritt = aufZeit ? 5 : 1;
+  const einheit = aufZeit ? (menge < 120 ? 'Sek.' : 'Min.') : 'Wdh.', schritt = (r: 1 | -1) => (aufZeit ? zeitSchritt(menge, r) : 1);
 
   async function speichere() {
     if (gesperrt.current) return;
@@ -130,7 +131,7 @@ function UebungErfassen({ workout, vorgabe, u, geraet, heute, letztes, naechsteN
 
   const hinweis = Math.abs(gezeigt - gewicht) > 0.001 ? `Gespeichert wird ${zahl(gewicht)} kg. Das Bild zeigt ${zahl(gezeigt)} kg.`
     : art === 'langhantel' ? (scheiben.length ? `Stange ${zahl(geraet.stangeKg)} + je Seite ${scheiben.map((s) => zahl(s)).join(' + ')}` : `Nur die Stange, ${zahl(geraet.stangeKg)} kg`)
-      : art === 'kurzhantel' ? 'Gewicht pro Hantel' : u.hilfsgewicht ? 'So viel hilft dir die Maschine' : 'Block ziehen oder antippen';
+      : art === 'kurzhantel' ? (u.equipment[0] === 'Kettlebell' ? 'Gewicht der Kettlebell' : 'Gewicht pro Hantel') : u.hilfsgewicht ? 'So viel hilft dir die Maschine' : 'Block ziehen oder antippen';
   const text = zahl(gewicht);
   return (
     <>
@@ -178,11 +179,11 @@ function UebungErfassen({ workout, vorgabe, u, geraet, heute, letztes, naechsteN
           </div>
         )}
         <div className="menge">
-          <button className="rund gross" aria-label={aufZeit ? 'Weniger Sekunden' : 'Weniger Wiederholungen'} onClick={() => setzeMenge(Math.max(1, menge - schritt))}><Symbol name="minus" /></button>
-          <div aria-live="polite">{menge}<small>{einheit}{u.jeSeite ? ' je Seite' : ''}</small></div>
-          <button className="rund gross" aria-label={aufZeit ? 'Mehr Sekunden' : 'Mehr Wiederholungen'} onClick={() => setzeMenge(Math.min(999, menge + schritt))}><Symbol name="plus" /></button>
+          <button className="rund gross" aria-label={aufZeit ? 'Weniger Zeit' : 'Weniger Wiederholungen'} onClick={() => setzeMenge(Math.max(1, menge - schritt(-1)))}><Symbol name="minus" /></button>
+          <div aria-live="polite">{aufZeit && menge >= 120 ? dauer(menge) : menge}<small>{einheit}{u.jeSeite ? ' je Seite' : ''}</small></div>
+          <button className="rund gross" aria-label={aufZeit ? 'Mehr Zeit' : 'Mehr Wiederholungen'} onClick={() => setzeMenge(Math.min(aufZeit ? 7200 : 999, menge + schritt(1)))}><Symbol name="plus" /></button>
         </div>
-        {voll ? <button className="textknopf" onClick={() => setzeNochEiner(true)}>Noch einen Satz anhängen</button> : !aufZeit && (
+        {voll ? <button className="textknopf" onClick={() => setzeNochEiner(true)}>Noch einen Satz anhängen</button> : !aufZeit && istKraft(u) && (
           <div className="reserve" role="group" aria-label="Wiederholungen in Reserve">
             <span>Noch in Reserve</span>
             {[0, 1, 2, 3].map((i) => <button key={i} aria-pressed={reserve === i} onClick={() => setzeReserve(reserve === i ? undefined : i)}>{i}</button>)}
@@ -205,6 +206,20 @@ function UebungErfassen({ workout, vorgabe, u, geraet, heute, letztes, naechsteN
   );
 }
 
+/* ---------- Dehnen nach dem Workout ---------- */
+const DEHNPLAN = ['dehnen-hueftbeuger', 'dehnen-beinrueckseite', 'dehnen-brust', 'offenes-buch'];
+function Dehnen({ uebungen }: { uebungen: ReadonlyMap<string, Uebung> }) {
+  const [offen, setzeOffen] = useState<Uebung>();
+  const liste = DEHNPLAN.flatMap((id) => uebungen.get(id) ?? []);
+  return (
+    <section className="karte">
+      <h2>Noch 10 Minuten dehnen</h2>
+      <ul className="uebungsliste">{liste.map((u) => <li key={u.id}><button className="eintrag" onClick={() => setzeOffen(u)}><span><b>{u.name}</b><span className="leise">{vorgabeText(standardVorgabe(u), u)}</span></span><Symbol name="info" /></button></li>)}</ul>
+      {offen && <Blatt titel={offen.name} schliesse={() => setzeOffen(undefined)}><Anleitung u={offen} /></Blatt>}
+    </section>
+  );
+}
+
 /* ---------- Ganzes Workout ---------- */
 export default function Workout({ id, schliesse }: { id: string; schliesse: () => void }) {
   const w = useLiveQuery(async () => (await db.workouts.get(id)) ?? null, [id]);
@@ -215,6 +230,13 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
   const [blatt, setzeBlatt] = useState<'info' | 'ende' | 'tausch'>();
   const [bearbeitet, setzeBearbeitet] = useState<Satz>();
   useWachbleiben();
+
+  // Ab sechs Übungen lässt sich die Leiste schieben; die aktuelle Übung bleibt sichtbar.
+  const leiste = useRef<HTMLDivElement>(null), position = w?.position;
+  useEffect(() => {
+    const l = leiste.current, b = l?.querySelector<HTMLElement>('[aria-current]');
+    if (l && b) l.scrollTo({ left: b.offsetLeft - l.offsetLeft - (l.clientWidth - b.offsetWidth) / 2 });
+  }, [position, !!uebungen, !!saetze, !!geraet]);
 
   const weg = w === null;
   useEffect(() => { if (weg) schliesse(); }, [weg]);
@@ -227,7 +249,7 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
         <h1 className="titel">{w.titel} gespeichert.</h1>
         <p className="leise einzug">{saetze.length === 1 ? '1 Satz' : `${saetze.length} Sätze`} in {minuten} Min.</p>
         <section className="karte"><Zusammenfassung workout={w} /></section>
-        <section className="karte"><h2>Noch 10 Minuten dehnen</h2><p className="leise">Hüfte, Beinrückseite, Brust und Brustwirbelsäule.</p></section>
+        <Dehnen uebungen={uebungen} />
         <button className="knopf" onClick={schliesse}>Fertig</button>
       </main>
     );
@@ -241,13 +263,13 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
   const danach = w.uebungen[w.position + 1];
   const damals = letztes?.uebungId === uebungId ? (letztes?.daten?.saetze ?? []) : undefined;
   const vergleich = damals?.[heute.length] ?? damals?.at(-1);
-  const ziel = vorgabe && (vorgabe.von === vorgabe.bis ? `${vorgabe.von}` : `${vorgabe.von}–${vorgabe.bis}`);
+  const ziel = vorgabe && `${bereichText(vorgabe, u?.messart === 'sekunden')}${u?.messart === 'sekunden' ? '' : ' Wdh.'}`;
 
   return (
     <main className="workout">
       <div className="oben">
         <button className="rund" aria-label="Workout unterbrechen oder beenden" onClick={() => setzeBlatt('ende')}><Symbol name="runter" /></button>
-        <div className="fortschritt">
+        <div className="fortschritt" ref={leiste}>
           {w.uebungen.map((v, i) => {
             const n = saetze.filter((s) => s.uebungId === v.uebungId).length;
             return <button key={v.uebungId} aria-label={`Zu ${uebungen.get(v.uebungId)?.name}, ${n} von ${v.saetze} Sätzen`} aria-current={i === w.position ? 'step' : undefined} onClick={() => geheZu(i)}><i><u style={{ width: `${Math.min(1, n / v.saetze) * 100}%` }} /></i></button>;
@@ -260,7 +282,7 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
           <button className="uebungskopf" onClick={() => setzeBlatt('info')}>
             <h1>{u.name}<Symbol name="info" /></h1>
             <p className="leise">{bearbeitet ? `Satz ${bearbeitet.nummer} ändern` : voll ? (heute.length === 1 ? 'Satz gespeichert' : `Alle ${heute.length} Sätze gespeichert`)
-              : <>Satz {heute.length + 1} von {vorgabe.saetze}, {vergleich ? `letztes Mal ${satzText(vergleich, u)}` : `Ziel ${ziel} ${u.messart === 'sekunden' ? 'Sek.' : 'Wdh.'}`}</>}</p>
+              : <>Satz {heute.length + 1} von {vorgabe.saetze}, {vergleich ? `letztes Mal ${satzText(vergleich, u)}` : `Ziel ${ziel}`}</>}</p>
           </button>
           <UebungErfassen key={`${u.id}/${bearbeitet?.id ?? ''}`} workout={w} vorgabe={vorgabe} u={u} geraet={geraet} heute={heute} letztes={damals}
             naechsteName={danach && uebungen.get(danach.uebungId)?.name} weiter={() => { if (danach) geheZu(w.position + 1); else if (offen.length) setzeBlatt('ende'); else beende(); }}
@@ -269,7 +291,7 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
       )}
       {blatt === 'info' && u && vorgabe && (
         <Blatt titel={u.name} schliesse={() => setzeBlatt(undefined)}>
-          <p className="leise">Ziel: {ziel} {u.messart === 'sekunden' ? 'Sekunden' : 'Wiederholungen'}{u.jeSeite ? ' je Seite' : ''}, am Ende noch 1–3 in Reserve.</p>
+          <p className="leise">Ziel: {ziel}{u.jeSeite ? ' je Seite' : ''}{istKraft(u) && u.messart !== 'sekunden' ? ', am Ende noch 1–3 in Reserve' : ''}.</p>
           {heute.length > 0 && (
             <ul className="saetze">
               {heute.map((s) => (
@@ -287,7 +309,7 @@ export default function Workout({ id, schliesse }: { id: string; schliesse: () =
       {blatt === 'tausch' && u && vorgabe && (
         <Blatt titel={`Statt ${u.name}`} schliesse={() => setzeBlatt(undefined)}>
           <p className="leise">Gilt nur für dieses Workout.</p>
-          <Uebungswahl statt={u} ohne={w.uebungen.map((v) => v.uebungId)} waehle={(neu) => void tauscheImWorkout(db, id, u.id, { ...standardVorgabe(neu), saetze: vorgabe.saetze }).then(() => setzeBlatt(undefined))} />
+          <Uebungswahl statt={u} unterwegs={w.unterwegs} ohne={w.uebungen.map((v) => v.uebungId)} waehle={(neu) => void tauscheImWorkout(db, id, u.id, { ...standardVorgabe(neu), saetze: vorgabe.saetze }).then(() => setzeBlatt(undefined))} />
         </Blatt>
       )}
       {blatt === 'ende' && (

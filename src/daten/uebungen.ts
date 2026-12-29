@@ -2,7 +2,7 @@ import type { Uebung } from '../db/typen';
 
 type Kurz = [ausgangsposition: string, ausfuehrung: string, fehler: string];
 type Rest = Partial<Pick<Uebung, 'abstufungKg' | 'jeSeite' | 'hilfsgewicht' | 'messart' | 'niveau' | 'art'>>;
-const u = (
+export const u = (
   id: string, name: string, geraetetyp: Uebung['geraetetyp'], equipment: string, muskelgruppen: string[], pauseSek: number, kurz: Kurz, rest: Rest = {},
 ): Uebung => ({
   id, name, geraetetyp, equipment: [equipment], muskelgruppen, pauseSek,
@@ -96,18 +96,21 @@ export const STARTUEBUNGEN: Uebung[] = [
 ];
 
 export const GRUPPEN: [name: string, hauptmuskeln: string[]][] = [
-  ['Beine', ['Oberschenkel vorne', 'Beinrückseite', 'Gesäß', 'Waden']],
-  ['Rücken und Haltung', ['Latissimus', 'Oberer Rücken', 'Hintere Schulter', 'Unterer Rücken']],
-  ['Brust, Schultern, Arme', ['Brust', 'Schultern', 'Bizeps', 'Trizeps']],
+  ['Beine', ['Oberschenkel vorne', 'Beinrückseite', 'Gesäß', 'Waden', 'Oberschenkel innen', 'Hüftbeuger']],
+  ['Rücken und Haltung', ['Latissimus', 'Oberer Rücken', 'Hintere Schulter', 'Unterer Rücken', 'Nacken']],
+  ['Brust, Schultern, Arme', ['Brust', 'Schultern', 'Bizeps', 'Trizeps', 'Unterarme']],
   ['Rumpf', ['Bauch', 'Seitlicher Rumpf']],
 ];
 
 /** Teilbereiche der Analyse. Eine Übung zählt dort, wo ihr Hauptmuskel liegt. */
 export const TEILBEREICHE = {
-  beine: { name: 'Beine', muskeln: ['Oberschenkel vorne', 'Beinrückseite', 'Gesäß', 'Waden'] },
+  beine: { name: 'Beine', muskeln: ['Oberschenkel vorne', 'Beinrückseite', 'Gesäß', 'Waden', 'Oberschenkel innen'] },
   ruecken: { name: 'Rücken', muskeln: ['Latissimus', 'Oberer Rücken', 'Unterer Rücken', 'Hintere Schulter'] },
   brust: { name: 'Brust und Schultern', muskeln: ['Brust', 'Schultern'] },
-  arme: { name: 'Arme', muskeln: ['Bizeps', 'Trizeps'] },
+  arme: { name: 'Arme', muskeln: ['Bizeps', 'Trizeps', 'Unterarme'] },
   rumpf: { name: 'Rumpf', muskeln: ['Bauch', 'Seitlicher Rumpf'] },
 } as const satisfies Record<string, { name: string; muskeln: readonly string[] }>;
 export type Teilbereich = keyof typeof TEILBEREICHE;
+
+/** Stehen in der Analyse nur, wenn du sie trainiert hast. */
+export const ZUSATZMUSKELN: readonly string[] = ['Oberschenkel innen', 'Unterarme'];

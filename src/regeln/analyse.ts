@@ -1,6 +1,7 @@
 import type { Messwert, Satz, Uebung, Workout } from '../db/typen';
 import { montagVon, plusTage, tageZwischen } from './datum';
 import { SCHWELLEN } from './schwellen';
+import { istKraft } from './uebungen';
 
 export type Urteil = 'besser' | 'stabil' | 'schlechter';
 export interface Trend { urteil: Urteil; prozent: number }
@@ -76,7 +77,7 @@ export type Lage = { trend: Trend; einheiten: number } | { trend?: undefined; ei
 /** Letzte drei Einheiten gegen die drei davor. Ohne genug Daten kein Urteil. */
 export function uebungsTrend(liste: Sitzung[], u: Uebung, gewicht: Gewicht, heute: string): Lage {
   const n = SCHWELLEN.einheitenJeVergleich, z = liste.filter((x) => x.zaehlt), einheiten = Math.min(z.length, 2 * n);
-  if (z.length < 2 * n) return { einheiten, grund: 'wenig' };
+  if (z.length < 2 * n || !istKraft(u)) return { einheiten, grund: 'wenig' };
   if (tageZwischen(z.at(-1)!.datum, heute) > SCHWELLEN.trendGueltigTage) return { einheiten, grund: 'alt' };
   const w = werte(z.slice(-2 * n), u, gewicht);
   if (!w) return { einheiten, grund: u.hilfsgewicht ? 'koerpergewicht' : 'wenig' };
@@ -102,7 +103,8 @@ export function saetzeJeMuskel(alle: ReadonlyMap<string, Sitzung[]>, uebungen: R
   const aus = new Map<string, number>();
   for (const [id, liste] of alle) {
     const anzahl = liste.filter((x) => x.datum >= von && x.datum <= bis).reduce((a, x) => a + x.saetze.length, 0);
-    if (anzahl) uebungen.get(id)?.muskelgruppen.forEach((m, i) => aus.set(m, (aus.get(m) ?? 0) + anzahl * (i ? SCHWELLEN.anteilNebenmuskel : 1)));
+    const u = uebungen.get(id);
+    if (anzahl && u && istKraft(u)) u.muskelgruppen.forEach((m, i) => aus.set(m, (aus.get(m) ?? 0) + anzahl * (i ? SCHWELLEN.anteilNebenmuskel : 1)));
   }
   return aus;
 }
@@ -111,7 +113,7 @@ export const letzteWochen = (heute: string, anzahl: number) => Array.from({ leng
 
 /** Vergleich mit dem letzten Mal. Ohne vergleichbare Werte kein Urteil. */
 export function vergleicheMitLetztem(neu: Sitzung, alt: Sitzung, u: Uebung, gewicht: Gewicht): Urteil | undefined {
-  const w = werte([alt, neu], u, gewicht);
+  const w = istKraft(u) ? werte([alt, neu], u, gewicht) : undefined;
   if (!w) return undefined;
   const prozent = (w.werte[1]! / w.werte[0]! - 1) * 100;
   return Math.abs(prozent) <= SCHWELLEN.gleichProzent ? 'stabil' : prozent > 0 ? 'besser' : 'schlechter';
